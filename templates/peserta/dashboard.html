@@ -1,0 +1,171 @@
+{% extends "peserta/base_peserta.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block topbar_action %}
+  <a class="btn-pengajuan" href="{{ url_for('participant_leave_request') }}">
+    <svg aria-hidden="true"><use href="#i-plus-square"/></svg>
+    <span>Pengajuan</span>
+  </a>
+{% endblock %}
+
+{#- Pada dashboard, flash message tampil di bawah kartu absensi (sesuai referensi). -#}
+{% block flash_slot %}{% endblock %}
+
+{#- Detail waktu pada notifikasi absensi: diambil dari data attendance, bukan ditebak. -#}
+{% block flash_detail %}
+  {% if category == 'success' and attendance %}
+    {% if message.startswith('Absensi masuk') and attendance.check_in is not none %}
+      <p class="flash__detail">Waktu dicatat: {{ jam(attendance.check_in) }}</p>
+    {% elif message.startswith('Absensi pulang') and attendance.check_out is not none %}
+      <p class="flash__detail">Waktu dicatat: {{ jam(attendance.check_out) }}</p>
+    {% endif %}
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  {#- ---- Turunan status dari variabel `attendance` (bisa None / tidak ada data hari ini) ---- #}
+  {% set att = attendance %}
+  {% set has_row = att is not none and att %}
+  {% set has_in = has_row and att.check_in is not none %}
+  {% set has_out = has_row and att.check_out is not none %}
+  {% set att_status = att.status if has_row else none %}
+  {% set status_label = {'hadir': 'Hadir', 'izin': 'Izin', 'sakit': 'Sakit', 'alpha': 'Alpha'} %}
+
+  {# ===== A. Header ===== #}
+  <section class="dash-head" aria-label="Sapaan">
+    <div class="dash-greeting">
+      <h1 class="dash-greeting__title">Halo, {{ nama_peserta }} <span class="dash-greeting__wave" aria-hidden="true">👋</span></h1>
+      <p class="dash-greeting__sub">Semangat menjalani hari!</p>
+    </div>
+    <div class="dash-clock">
+      <p class="dash-clock__date" id="jam-tanggal">{{ tgl_hari(today) }}</p>
+      <p class="dash-clock__time" id="jam-digital" aria-label="Jam sekarang">-- : --</p>
+    </div>
+  </section>
+
+  {# ===== B. Kartu informasi absensi ===== #}
+  <section class="attendance-cards" aria-label="Informasi absensi hari ini">
+    <article class="panel att-card">
+      <svg class="att-card__icon" aria-hidden="true"><use href="#i-cal-clock"/></svg>
+      <div class="att-card__body">
+        <p class="att-card__label">Status Absensi<br>Hari Ini</p>
+        {% if not has_row %}
+          <p class="att-card__value">Belum Absen</p>
+        {% elif has_in %}
+          <p class="att-card__value">Sudah Absen</p>
+        {% elif att_status in status_label %}
+          <p class="att-card__value">{{ status_label[att_status] }}</p>
+        {% else %}
+          <p class="att-card__value">Belum Absen</p>
+        {% endif %}
+      </div>
+    </article>
+
+    <article class="panel att-card">
+      <svg class="att-card__icon" aria-hidden="true"><use href="#i-clock-in"/></svg>
+      <div class="att-card__body">
+        <p class="att-card__label">Jam Masuk</p>
+        {% if has_in %}
+          <p class="att-card__value att-card__value--time">{{ jam(att.check_in) }}</p>
+        {% else %}
+          <p class="att-card__value att-card__value--empty" aria-label="Belum ada data">-</p>
+        {% endif %}
+      </div>
+    </article>
+
+    <article class="panel att-card">
+      <svg class="att-card__icon" aria-hidden="true"><use href="#i-clock-out"/></svg>
+      <div class="att-card__body">
+        <p class="att-card__label">Jam Pulang</p>
+        {% if has_out %}
+          <p class="att-card__value att-card__value--time">{{ jam(att.check_out) }}</p>
+        {% else %}
+          <p class="att-card__value att-card__value--empty" aria-label="Belum ada data">-</p>
+        {% endif %}
+      </div>
+    </article>
+  </section>
+
+  {# ===== C. Panel tindakan absensi ===== #}
+  {% if not has_row %}
+    <section class="action-panel" aria-label="Absensi masuk">
+      <p class="action-panel__text">Yuk, lakukan absensi untuk memulai aktivitas hari ini!</p>
+      <form class="action-form" method="POST" action="{{ url_for('check_in') }}" data-once>
+        <button class="btn-action" type="submit">Absen Masuk</button>
+      </form>
+    </section>
+  {% elif has_in and not has_out %}
+    <section class="action-panel" aria-label="Absensi pulang">
+      <p class="action-panel__text">Yuk, lakukan absensi untuk mengakhiri aktivitas hari ini!</p>
+      <form class="action-form" method="POST" action="{{ url_for('check_out') }}" data-once>
+        <button class="btn-action" type="submit">Absen Pulang</button>
+      </form>
+    </section>
+  {% elif has_in and has_out %}
+    <section class="action-panel action-panel--info" aria-label="Absensi selesai">
+      <p class="action-panel__text">Absensi hari ini sudah lengkap. Terima kasih dan selamat beristirahat!</p>
+    </section>
+  {% elif att_status in ('izin', 'sakit') %}
+    <section class="action-panel action-panel--info" aria-label="Status hari ini">
+      <p class="action-panel__text">Hari ini tercatat sebagai {{ status_label[att_status] }}, sehingga tidak perlu melakukan absensi.</p>
+    </section>
+  {% elif att_status == 'alpha' %}
+    <section class="action-panel action-panel--info" aria-label="Status hari ini">
+      <p class="action-panel__text">Hari ini tercatat sebagai Alpha. Hubungi admin jika ada kekeliruan.</p>
+    </section>
+  {% else %}
+    <section class="action-panel action-panel--info" aria-label="Status hari ini">
+      <p class="action-panel__text">Data absensi hari ini belum memiliki jam masuk. Hubungi admin untuk pemeriksaan.</p>
+    </section>
+  {% endif %}
+
+  {# ===== Notifikasi (flash) ===== #}
+  {{ self.flash_messages() }}
+
+  {# ===== D. Ringkasan kehadiran bulanan ===== #}
+  <h2 class="dash-section-title" id="judul-ringkasan">Ringkasan kehadiran ({{ bulan_label(today.strftime('%Y-%m')) }})</h2>
+  <section class="summary-cards" aria-labelledby="judul-ringkasan">
+    <article class="sum-card sum-card--hadir">
+      <svg class="sum-card__icon" aria-hidden="true"><use href="#i-sum-hadir"/></svg>
+      <div><p class="sum-card__name">Hadir</p><p class="sum-card__count">{{ (summary.hadir or 0) | int }} Hari</p></div>
+    </article>
+    <article class="sum-card sum-card--izin">
+      <svg class="sum-card__icon" aria-hidden="true"><use href="#i-sum-izin"/></svg>
+      <div><p class="sum-card__name">Izin</p><p class="sum-card__count">{{ (summary.izin or 0) | int }} Hari</p></div>
+    </article>
+    <article class="sum-card sum-card--sakit">
+      <svg class="sum-card__icon" aria-hidden="true"><use href="#i-sum-sakit"/></svg>
+      <div><p class="sum-card__name">Sakit</p><p class="sum-card__count">{{ (summary.sakit or 0) | int }} Hari</p></div>
+    </article>
+    <article class="sum-card sum-card--alpha">
+      <svg class="sum-card__icon" aria-hidden="true"><use href="#i-sum-alpha"/></svg>
+      <div><p class="sum-card__name">Alpha</p><p class="sum-card__count">{{ (summary.alpha or 0) | int }} Hari</p></div>
+    </article>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  /* Jam digital & tanggal (bahasa Indonesia). Hanya tampilan; pencatatan absensi tetap oleh server. */
+  (function () {
+    var timeEl = document.getElementById('jam-digital');
+    var dateEl = document.getElementById('jam-tanggal');
+    if (!timeEl) return;
+    var hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    var bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function tick() {
+      var d = new Date();
+      var t = pad(d.getHours()) + ' : ' + pad(d.getMinutes());
+      if (timeEl.textContent !== t) timeEl.textContent = t;
+      if (dateEl) {
+        var s = hari[d.getDay()] + ', ' + d.getDate() + ' ' + bulan[d.getMonth()] + ' ' + d.getFullYear();
+        if (dateEl.textContent !== s) dateEl.textContent = s;
+      }
+    }
+    tick();
+    setInterval(tick, 1000);
+  })();
+</script>
+{% endblock %}

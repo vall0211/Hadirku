@@ -1,0 +1,84 @@
+{% extends "peserta/base_peserta.html" %}
+
+{% block title %}Pengajuan Izin & Sakit{% endblock %}
+
+{% block content %}
+  {# ===== A. Header ===== #}
+  <header class="page-head">
+    <h1 class="page-title">Pengajuan Izin &amp; Sakit</h1>
+    <p class="page-subtitle">Ajukan izin atau sakit dan pantau status pengajuan Anda.</p>
+  </header>
+
+  {# ===== B. Formulir pengajuan ===== #}
+  <form class="panel leave-form" method="POST" action="{{ url_for('participant_leave_request') }}">
+    <div class="leave-form__row">
+      <div class="field">
+        <label class="field__label" for="leave_date">Tanggal Izin <span class="field__required" aria-hidden="true">*</span></label>
+        <input class="field__control" type="date" id="leave_date" name="leave_date"
+               value="{{ request.form.get('leave_date', '') }}" required>
+      </div>
+      <div class="field">
+        <label class="field__label" for="type">Jenis Pengajuan <span class="field__required" aria-hidden="true">*</span></label>
+        {% set chosen = request.form.get('type', '') %}
+        <select class="field__control" id="type" name="type" required>
+          <option value="" disabled{{ ' selected' if chosen not in ('izin', 'sakit') }}>Pilih jenis pengajuan</option>
+          <option value="izin"{{ ' selected' if chosen == 'izin' }}>Izin</option>
+          <option value="sakit"{{ ' selected' if chosen == 'sakit' }}>Sakit</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="reason">Alasan <span class="field__required" aria-hidden="true">*</span></label>
+      <textarea class="field__control" id="reason" name="reason" rows="4" maxlength="2000"
+                placeholder="Tuliskan alasan pengajuan Anda" required>{{ request.form.get('reason', '') }}</textarea>
+    </div>
+
+    <button class="btn-submit" type="submit">Kirim Pengajuan</button>
+  </form>
+
+  {# ===== C. Riwayat pengajuan / D. Empty state ===== #}
+  <h2 class="section-title">Riwayat Pengajuan</h2>
+
+  {% if requests_data %}
+    <section class="table-card" aria-label="Riwayat pengajuan">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel riwayat pengajuan, dapat digulir">
+        <table class="data-table data-table--leave">
+          <thead>
+            <tr>
+              <th scope="col">Tanggal Pengajuan</th>
+              <th scope="col">Tanggal Izin</th>
+              <th scope="col">Jenis</th>
+              <th scope="col">Alasan</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in requests_data %}
+              {% set label = {'pending': 'Menunggu', 'approved': 'Disetujui', 'rejected': 'Ditolak'} %}
+              <tr>
+                <td>{{ tgl(r.request_date) }}</td>
+                <td>{{ tgl(r.leave_date) }}</td>
+                <td>{{ 'Sakit' if r.type == 'sakit' else 'Izin' }}</td>
+                <td class="reason is-left">{{ r.reason }}</td>
+                <td>
+                  {% set st = r.status if r.status in label else 'pending' %}
+                  <span class="badge badge--{{ st }}">{{ label[st] }}</span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="table-footer">{{ requests_data | length }} pengajuan</div>
+    </section>
+  {% else %}
+    <section class="table-card">
+      <div class="empty-state">
+        <svg class="empty-state__icon" aria-hidden="true"><use href="#i-plus-square"/></svg>
+        <p class="empty-state__title">Belum ada pengajuan</p>
+        <p class="empty-state__text">Pengajuan izin atau sakit yang Anda kirim akan muncul di sini beserta statusnya.</p>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

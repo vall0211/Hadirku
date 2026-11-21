@@ -1,0 +1,76 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Kelola Peserta{% endblock %}
+{% block page_label %}Kelola Peserta{% endblock %}
+
+{% block content %}
+{% set jumlah_aktif = participants | selectattr('status', 'equalto', 'active') | list | length %}
+
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Kelola Peserta</h1>
+    <p class="page-subtitle">Kelola informasi dan status akun peserta magang.</p>
+  </div>
+  {% if participants %}
+    <p class="page-meta">{{ participants | length }} peserta, {{ jumlah_aktif }} aktif</p>
+  {% endif %}
+</div>
+
+{% if participants %}
+  <section class="table-card" aria-label="Daftar peserta magang">
+    <div class="table-scroll">
+      <table class="data-table data-table--participants">
+        <thead>
+          <tr>
+            <th scope="col" class="col-no">No.</th>
+            <th scope="col" class="col-left">Nama Lengkap</th>
+            <th scope="col" class="col-left">Username</th>
+            <th scope="col">Status Akun</th>
+            <th scope="col">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in participants %}
+            <tr>
+              <td class="col-no">{{ loop.index }}</td>
+              <td class="col-left cell-strong">{{ p.full_name }}</td>
+              <td class="col-left cell-strong">{{ p.username }}</td>
+              <td>
+                {% if p.status == 'active' %}
+                  <span class="badge badge--approved">Aktif</span>
+                {% else %}
+                  <span class="badge badge--inactive">Nonaktif</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if p.status == 'active' %}
+                  <form method="post" action="{{ url_for('change_participant_status', user_id=p.id) }}"
+                        data-confirm="Nonaktifkan akun {{ p.full_name }}? Peserta tidak dapat masuk ke aplikasi, tetapi seluruh riwayat absensi dan pengajuannya tetap tersimpan."
+                        data-confirm-label="Nonaktifkan" data-confirm-tone="danger">
+                    <input type="hidden" name="status" value="inactive">
+                    <button class="btn btn--outline-danger btn--sm" type="submit"><i class="bi bi-person-slash" aria-hidden="true"></i>Nonaktifkan</button>
+                  </form>
+                {% else %}
+                  <form method="post" action="{{ url_for('change_participant_status', user_id=p.id) }}"
+                        data-confirm="Aktifkan kembali akun {{ p.full_name }}? Peserta dapat masuk dan melakukan absensi lagi."
+                        data-confirm-label="Aktifkan">
+                    <input type="hidden" name="status" value="active">
+                    <button class="btn btn--primary btn--sm" type="submit"><i class="bi bi-person-check" aria-hidden="true"></i>Aktifkan</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% else %}
+  <section class="table-card">
+    <div class="empty-state">
+      <i class="bi bi-people" aria-hidden="true"></i>
+      <p class="empty-state__title">Belum ada peserta terdaftar</p>
+      <p class="empty-state__text">Peserta akan tampil di sini setelah mendaftar melalui halaman pendaftaran.</p>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

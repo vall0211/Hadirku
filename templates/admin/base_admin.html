@@ -1,0 +1,178 @@
+{#- ==========================================================================
+    HadirKu - Kerangka utama halaman ADMINISTRATOR.
+    Block yang tersedia: title, page_label, head, content, scripts.
+    Macro tgl / tgl_hari / bulan_label dapat dipakai template turunan.
+    ========================================================================== -#}
+
+{% set _bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'] %}
+{% set _hari = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'] %}
+
+{#- date -> "16 Mei 2026"; kosong -> "-". -#}
+{% macro tgl(d) -%}
+  {%- if d is none or d == '' -%}-{%- else -%}{{ d.day }} {{ _bulan[d.month - 1] }} {{ d.year }}{%- endif -%}
+{%- endmacro %}
+
+{#- date -> "Senin, 16 Mei 2026". -#}
+{% macro tgl_hari(d) -%}
+  {{ _hari[d.weekday()] }}, {{ d.day }} {{ _bulan[d.month - 1] }} {{ d.year }}
+{%- endmacro %}
+
+{#- "2026-05" -> "Mei 2026". -#}
+{% macro bulan_label(ym) -%}
+  {%- set p = (ym or '').split('-') -%}
+  {%- if p | length == 2 and p[1] | int in range(1, 13) -%}{{ _bulan[p[1] | int - 1] }} {{ p[0] }}{%- else -%}{{ ym }}{%- endif -%}
+{%- endmacro %}
+
+{% set nama_admin = (logged_user.full_name if logged_user else session.get('full_name')) or 'Admin' %}
+{% set ep = request.endpoint %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} - HadirKu Admin</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/hadirku-icon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="admin-page">
+  <a class="skip-link" href="#konten-utama">Lewati ke konten utama</a>
+
+  <div class="admin-shell">
+
+    {# ================= SIDEBAR ================= #}
+    <aside class="admin-sidebar" id="adminSidebar" aria-label="Navigasi administrator">
+      <a class="admin-brand" href="{{ url_for('admin_dashboard') }}" aria-label="HadirKu - ke Dashboard">
+        <svg class="admin-brand__logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+          <rect width="48" height="48" rx="10" fill="#0A8F83"/>
+          <path d="M12 25l8 8 16-17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="admin-brand__name">HadirKu</span>
+      </a>
+
+      <nav class="admin-nav">
+        <a class="admin-nav__link{{ ' is-active' if ep == 'admin_dashboard' }}" href="{{ url_for('admin_dashboard') }}"{% if ep == 'admin_dashboard' %} aria-current="page"{% endif %}>
+          <i class="bi bi-house-door" aria-hidden="true"></i><span>Dashboard</span>
+        </a>
+        <a class="admin-nav__link{{ ' is-active' if ep == 'admin_participants' }}" href="{{ url_for('admin_participants') }}"{% if ep == 'admin_participants' %} aria-current="page"{% endif %}>
+          <i class="bi bi-people" aria-hidden="true"></i><span>Kelola Peserta</span>
+        </a>
+        <a class="admin-nav__link{{ ' is-active' if ep == 'admin_leave_requests' }}" href="{{ url_for('admin_leave_requests') }}"{% if ep == 'admin_leave_requests' %} aria-current="page"{% endif %}>
+          <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Pengajuan Izin &amp; Sakit</span>
+        </a>
+        <a class="admin-nav__link{{ ' is-active' if ep == 'admin_attendance_report' }}" href="{{ url_for('admin_attendance_report') }}"{% if ep == 'admin_attendance_report' %} aria-current="page"{% endif %}>
+          <i class="bi bi-clock" aria-hidden="true"></i><span>Rekap Absensi</span>
+        </a>
+        <a class="admin-nav__link" href="{{ url_for('logout') }}">
+          <i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Logout</span>
+        </a>
+      </nav>
+    </aside>
+    <div class="admin-overlay" id="adminOverlay" hidden></div>
+
+    <div class="admin-main">
+
+      {# ================= HEADER ================= #}
+      <header class="admin-topbar">
+        <button class="admin-menu-btn" id="adminMenuBtn" type="button" aria-label="Buka menu navigasi" aria-controls="adminSidebar" aria-expanded="false">
+          <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+        <div class="admin-user" title="{{ nama_admin }}">
+          <i class="bi bi-person-circle" aria-hidden="true"></i>
+          <span class="admin-user__name">{{ nama_admin }}</span>
+        </div>
+        <span class="admin-topbar__page">{% block page_label %}{% endblock %}</span>
+      </header>
+
+      {# ================= KONTEN ================= #}
+      <main class="admin-content" id="konten-utama">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack" role="status" aria-live="polite">
+              {% for category, message in messages %}
+                {% set kind = category if category in ('success', 'warning', 'danger') else 'danger' %}
+                <div class="flash flash--{{ kind }}" data-flash>
+                  <i class="bi {{ 'bi-check-circle-fill' if kind == 'success' else ('bi-exclamation-triangle-fill' if kind == 'warning' else 'bi-x-circle-fill') }} flash__icon" aria-hidden="true"></i>
+                  <p class="flash__text">{{ message }}</p>
+                  <button class="flash__close" type="button" data-flash-close aria-label="Tutup pesan"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  {# Dialog konfirmasi bersama untuk form dengan atribut data-confirm. #}
+  <dialog class="confirm-dialog" id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <h2 class="confirm-dialog__title" id="confirmTitle">Konfirmasi tindakan</h2>
+    <p class="confirm-dialog__text" id="confirmText"></p>
+    <div class="confirm-dialog__actions">
+      <button class="btn btn--ghost" type="button" id="confirmCancel">Batal</button>
+      <button class="btn btn--primary" type="button" id="confirmOk">Lanjutkan</button>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      /* Tutup flash message. */
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-flash-close]');
+        if (!btn) return;
+        var box = btn.closest('[data-flash]');
+        if (box) box.remove();
+      });
+
+      /* Sidebar mobile/tablet. */
+      var sidebar = document.getElementById('adminSidebar');
+      var overlay = document.getElementById('adminOverlay');
+      var menuBtn = document.getElementById('adminMenuBtn');
+      function setMenu(open) {
+        document.body.classList.toggle('menu-open', open);
+        overlay.hidden = !open;
+        menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+      menuBtn.addEventListener('click', function () { setMenu(!document.body.classList.contains('menu-open')); });
+      overlay.addEventListener('click', function () { setMenu(false); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+
+      /* Konfirmasi sebelum mengirim form ber-atribut data-confirm. */
+      var dialog = document.getElementById('confirmDialog');
+      var text = document.getElementById('confirmText');
+      var okBtn = document.getElementById('confirmOk');
+      var pending = null;
+      document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form.hasAttribute('data-confirm') || form.dataset.confirmed === '1') return;
+        if (typeof dialog.showModal !== 'function') {            /* peramban lama */
+          if (!window.confirm(form.getAttribute('data-confirm'))) e.preventDefault();
+          return;
+        }
+        e.preventDefault();
+        pending = form;
+        text.textContent = form.getAttribute('data-confirm');
+        okBtn.textContent = form.getAttribute('data-confirm-label') || 'Lanjutkan';
+        okBtn.className = 'btn ' + (form.getAttribute('data-confirm-tone') === 'danger' ? 'btn--danger' : 'btn--primary');
+        dialog.showModal();
+      });
+      document.getElementById('confirmCancel').addEventListener('click', function () { pending = null; dialog.close(); });
+      okBtn.addEventListener('click', function () {
+        var form = pending; pending = null; dialog.close();
+        if (!form) return;
+        form.dataset.confirmed = '1';
+        var submit = form.querySelector('button[type="submit"]');
+        if (submit) submit.disabled = true;                      /* cegah klik ganda */
+        form.submit();
+      });
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

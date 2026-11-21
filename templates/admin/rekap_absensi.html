@@ -1,0 +1,69 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Rekap Absensi{% endblock %}
+{% block page_label %}Rekap Absensi{% endblock %}
+
+{% block content %}
+{% set ada_data = (rows | map(attribute='total') | map('int') | sum) > 0 %}
+
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Rekap Absensi</h1>
+    <p class="page-subtitle">Pantau dan evaluasi rekap kehadiran peserta magang.</p>
+  </div>
+</div>
+
+<form class="filter-bar" method="get" action="{{ url_for('admin_attendance_report') }}">
+  <label class="filter-bar__label" for="month">Pilih Bulan</label>
+  <div class="filter-bar__row">
+    <input class="filter-bar__input" type="month" id="month" name="month" value="{{ month }}" required>
+    <button class="filter-bar__button" type="submit">Cari</button>
+  </div>
+</form>
+
+{% if rows %}
+  <section class="table-card" aria-label="Rekap absensi {{ bulan_label(month) }}">
+    <div class="table-scroll">
+      <table class="data-table data-table--report">
+        <caption class="table-caption">Periode {{ bulan_label(month) }}</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="col-no">No.</th>
+            <th scope="col" class="col-left">Nama Peserta</th>
+            <th scope="col" class="col-left">Username</th>
+            <th scope="col">Hadir</th>
+            <th scope="col">Izin</th>
+            <th scope="col">Sakit</th>
+            <th scope="col">Alpha</th>
+            <th scope="col">Total Hari</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td class="col-no">{{ loop.index }}</td>
+              <td class="col-left cell-strong">{{ row.full_name }}</td>
+              <td class="col-left">{{ row.username }}</td>
+              <td class="cell-strong">{{ row.hadir | int }}</td>
+              <td class="cell-strong">{{ row.izin | int }}</td>
+              <td class="cell-strong">{{ row.sakit | int }}</td>
+              <td class="cell-strong">{{ row.alpha | int }}</td>
+              <td class="cell-strong">{{ row.total | int }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if not ada_data %}
+      <p class="table-note"><i class="bi bi-info-circle" aria-hidden="true"></i>Belum ada absensi tercatat pada {{ bulan_label(month) }}.</p>
+    {% endif %}
+  </section>
+{% else %}
+  <section class="table-card">
+    <div class="empty-state">
+      <i class="bi bi-clipboard-data" aria-hidden="true"></i>
+      <p class="empty-state__title">Belum ada data rekap</p>
+      <p class="empty-state__text">Rekap akan tampil setelah ada peserta terdaftar dan absensi tercatat.</p>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

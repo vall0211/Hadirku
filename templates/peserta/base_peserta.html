@@ -1,0 +1,227 @@
+{#- ==========================================================================
+    HadirKu - Kerangka utama halaman peserta.
+    Macro di bawah dapat dipakai oleh template turunan (tanpa import).
+    ========================================================================== -#}
+
+{#- Waktu (timedelta dari MySQL TIME, atau string "HH:MM:SS") -> "HH:MM". Kosong -> "-". -#}
+{% macro jam(value, spaced=true) -%}
+  {%- if value is none or value == '' -%}
+    -
+  {%- else -%}
+    {%- if value.total_seconds is defined -%}
+      {%- set secs = value.total_seconds() | int -%}
+      {%- set hh = '%02d' % ((secs // 3600) % 24) -%}
+      {%- set mm = '%02d' % ((secs % 3600) // 60) -%}
+    {%- else -%}
+      {%- set parts = (value | string).split(':') -%}
+      {%- set hh = parts[0] | string | truncate(2, True, '') -%}
+      {%- set mm = (parts[1] if parts | length > 1 else '00') | string | truncate(2, True, '') -%}
+    {%- endif -%}
+    <span class="time{{ ' time--spaced' if spaced }}">{{ hh }}<span class="time__sep">:</span>{{ mm }}</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{#- Nama bulan & hari dalam bahasa Indonesia. -#}
+{% set _bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'] %}
+{% set _bulan_pendek = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'] %}
+{% set _hari = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'] %}
+
+{#- date -> "16 Mei 2026". -#}
+{% macro tgl(d) -%}
+  {%- if d is none or d == '' -%}-{%- else -%}{{ d.day }} {{ _bulan[d.month - 1] }} {{ d.year }}{%- endif -%}
+{%- endmacro %}
+
+{#- date -> "Senin, 16 Mei 2026". -#}
+{% macro tgl_hari(d) -%}
+  {{ _hari[d.weekday()] }}, {{ d.day }} {{ _bulan[d.month - 1] }} {{ d.year }}
+{%- endmacro %}
+
+{#- "2026-05" -> "Mei 2026". -#}
+{% macro bulan_label(ym) -%}
+  {%- set p = (ym or '').split('-') -%}
+  {%- if p | length == 2 and p[1] | int in range(1, 13) -%}{{ _bulan[p[1] | int - 1] }} {{ p[0] }}{%- else -%}{{ ym }}{%- endif -%}
+{%- endmacro %}
+
+{% set nama_peserta = (logged_user.full_name if logged_user else session.get('full_name')) or 'Peserta' %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} - HadirKu</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/hadirku-icon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/peserta.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="peserta-page">
+
+  {#- Sprite ikon: dipakai ulang lewat <use href="#id">. -#}
+  <svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-logo" viewBox="0 0 48 48">
+        <rect width="48" height="48" rx="10" fill="#0A8F83"/>
+        <path d="M12 25l8 8 16-17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11.2 12 3.8l8.5 7.4M5.5 9.6V20h13V9.6M10 20v-5.5h4V20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7v5.2l3.4 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5.5v16H10M9 12h11m-3.5-3.8L20 12l-3.5 3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="9.6" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.8 18.6c1.4-2.6 3.5-3.8 6.2-3.8s4.8 1.2 6.2 3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+      <symbol id="i-plus-square" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-check-circle" viewBox="0 0 56 56"><circle cx="28" cy="28" r="27" fill="#6CC644"/><circle cx="28" cy="28" r="27" fill="none" stroke="#4FA52F" stroke-width="2"/><path d="M15.5 28.5l8.5 8.5 17-18" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-warn-circle" viewBox="0 0 56 56"><circle cx="28" cy="28" r="27" fill="#F2B632"/><circle cx="28" cy="28" r="27" fill="none" stroke="#C98F10" stroke-width="2"/><path d="M28 14v18" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/><circle cx="28" cy="41" r="3.4" fill="#fff"/></symbol>
+      <symbol id="i-danger-circle" viewBox="0 0 56 56"><circle cx="28" cy="28" r="27" fill="#E5484D"/><circle cx="28" cy="28" r="27" fill="none" stroke="#B42336" stroke-width="2"/><path d="M19 19l18 18M37 19 19 37" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/></symbol>
+
+      {#- Ikon kartu absensi (gaya ilustrasi sesuai referensi) -#}
+      <symbol id="i-cal-clock" viewBox="0 0 72 72">
+        <rect x="6" y="12" width="52" height="46" rx="6" fill="#fff" stroke="#14304A" stroke-width="2.4"/>
+        <path d="M6 18a6 6 0 0 1 6-6h40a6 6 0 0 1 6 6v8H6z" fill="#E5484D" stroke="#14304A" stroke-width="2.4"/>
+        <rect x="16" y="5" width="5" height="14" rx="2.5" fill="#fff" stroke="#14304A" stroke-width="2.2"/>
+        <rect x="43" y="5" width="5" height="14" rx="2.5" fill="#fff" stroke="#14304A" stroke-width="2.2"/>
+        <g fill="#2B3A4C"><rect x="12" y="31" width="6" height="5" rx="1"/><rect x="21" y="31" width="6" height="5" rx="1"/><rect x="30" y="31" width="6" height="5" rx="1"/><rect x="39" y="31" width="6" height="5" rx="1"/><rect x="12" y="39" width="6" height="5" rx="1"/><rect x="21" y="39" width="6" height="5" rx="1"/><rect x="30" y="39" width="6" height="5" rx="1"/><rect x="12" y="47" width="6" height="5" rx="1"/><rect x="21" y="47" width="6" height="5" rx="1"/></g>
+        <circle cx="52" cy="52" r="14" fill="#2F7FE0" stroke="#14304A" stroke-width="2.4"/>
+        <circle cx="52" cy="52" r="9.6" fill="#fff"/>
+        <path d="M52 46v6.4l4 2.2" fill="none" stroke="#14304A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-clock-in" viewBox="0 0 72 72">
+        <circle cx="36" cy="36" r="31" fill="#E4EEF8" stroke="#E5484D" stroke-width="7"/>
+        <circle cx="36" cy="36" r="31" fill="none" stroke="#14304A" stroke-width="2.2"/>
+        <circle cx="36" cy="36" r="24.5" fill="none" stroke="#14304A" stroke-width="1.6"/>
+        <path d="M36 14v5M36 53v5M14 36h5M53 36h5" stroke="#14304A" stroke-width="2" stroke-linecap="round"/>
+        <path d="M36 36 24 27M36 36l12-3" stroke="#14304A" stroke-width="3.4" stroke-linecap="round"/>
+        <circle cx="36" cy="36" r="3" fill="#14304A"/>
+      </symbol>
+      <symbol id="i-clock-out" viewBox="0 0 72 72">
+        <circle cx="36" cy="36" r="31" fill="#fff" stroke="#F0A526" stroke-width="7"/>
+        <circle cx="36" cy="36" r="31" fill="none" stroke="#14304A" stroke-width="2.2"/>
+        <circle cx="36" cy="36" r="24.5" fill="none" stroke="#14304A" stroke-width="1.6"/>
+        <path d="M36 14v5M36 53v5M14 36h5M53 36h5" stroke="#14304A" stroke-width="2" stroke-linecap="round"/>
+        <path d="M36 36V22M36 36l11 5" stroke="#14304A" stroke-width="3.4" stroke-linecap="round"/>
+        <circle cx="36" cy="36" r="3" fill="#14304A"/>
+      </symbol>
+
+      {#- Ikon ringkasan -#}
+      <symbol id="i-sum-hadir" viewBox="0 0 40 40">
+        <rect x="3" y="6" width="34" height="31" rx="3.5" fill="#1C8C54" stroke="#0E3B2A" stroke-width="2"/>
+        <path d="M3 9.5A3.5 3.5 0 0 1 6.5 6h27A3.5 3.5 0 0 1 37 9.5V15H3z" fill="#16784A" stroke="#0E3B2A" stroke-width="2"/>
+        <rect x="9" y="2" width="4" height="9" rx="2" fill="#0E3B2A"/><rect x="27" y="2" width="4" height="9" rx="2" fill="#0E3B2A"/>
+        <g fill="#9BE8BE"><rect x="7" y="19" width="5" height="4" rx="1"/><rect x="14" y="19" width="5" height="4" rx="1"/><rect x="21" y="19" width="5" height="4" rx="1"/><rect x="28" y="19" width="5" height="4" rx="1"/><rect x="7" y="25" width="5" height="4" rx="1"/><rect x="14" y="25" width="5" height="4" rx="1"/><rect x="21" y="25" width="5" height="4" rx="1"/><rect x="28" y="25" width="5" height="4" rx="1"/><rect x="7" y="31" width="5" height="3" rx="1"/><rect x="14" y="31" width="5" height="3" rx="1"/><rect x="21" y="31" width="5" height="3" rx="1"/></g>
+      </symbol>
+      <symbol id="i-sum-izin" viewBox="0 0 40 40">
+        <rect x="3" y="6" width="34" height="31" rx="3.5" fill="#F7F2E0" stroke="#243B5C" stroke-width="2"/>
+        <path d="M3 9.5A3.5 3.5 0 0 1 6.5 6h27A3.5 3.5 0 0 1 37 9.5V15H3z" fill="#2F66B3" stroke="#243B5C" stroke-width="2"/>
+        <rect x="9" y="2" width="4" height="9" rx="2" fill="#243B5C"/><rect x="27" y="2" width="4" height="9" rx="2" fill="#243B5C"/>
+        <g fill="#F0A526"><rect x="7" y="19" width="5" height="4" rx="1"/><rect x="14" y="19" width="5" height="4" rx="1"/><rect x="21" y="19" width="5" height="4" rx="1"/><rect x="28" y="19" width="5" height="4" rx="1"/><rect x="7" y="25" width="5" height="4" rx="1"/><rect x="14" y="25" width="5" height="4" rx="1"/><rect x="21" y="25" width="5" height="4" rx="1"/><rect x="28" y="25" width="5" height="4" rx="1"/><rect x="7" y="31" width="5" height="3" rx="1"/><rect x="14" y="31" width="5" height="3" rx="1"/></g>
+      </symbol>
+      <symbol id="i-sum-sakit" viewBox="0 0 40 40">
+        <path d="M20 17.6c-1.8-4.4-8.6-3.2-8.6 1.7 0 4 5.6 8 8.6 9.9 3-1.9 8.6-5.9 8.6-9.9 0-4.9-6.8-6.1-8.6-1.7z" fill="#E5484D" stroke="#7A1F2B" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M20 15.6v6.4M16.8 18.8h6.4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M10 28.5l6-1.6c2.2-.6 4.6.1 6 1.6h5.4c1.5 0 2.2 1.8 1 2.8l-7 5.4c-1.2.9-2.6 1.2-4 .8L10 36z" fill="#8CCBF2" stroke="#1F4A78" stroke-width="2" stroke-linejoin="round"/>
+        <rect x="2.5" y="26.5" width="7" height="11.5" rx="1.6" fill="#2F66B3" stroke="#1F4A78" stroke-width="2"/>
+      </symbol>
+      <symbol id="i-sum-alpha" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="19" fill="#CFCFD2"/>
+        <path d="M13 13l14 14M27 13 13 27" stroke="#1B1F2A" stroke-width="3.2" stroke-linecap="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <a class="skip-link" href="#konten-utama">Lewati ke konten utama</a>
+
+  <div class="app-shell">
+
+    {# ================= SIDEBAR ================= #}
+    {% set ep = request.endpoint %}
+    <aside class="sidebar" aria-label="Navigasi utama">
+      <a class="sidebar__brand" href="{{ url_for('participant_dashboard') }}" aria-label="HadirKu - ke Dashboard">
+        <svg class="sidebar__logo" aria-hidden="true"><use href="#i-logo"/></svg>
+        <span class="sidebar__name">HadirKu</span>
+      </a>
+
+      <nav class="sidebar__nav">
+        <a class="nav-link{{ ' is-active' if ep == 'participant_dashboard' }}" href="{{ url_for('participant_dashboard') }}"{% if ep == 'participant_dashboard' %} aria-current="page"{% endif %}>
+          <svg class="nav-link__icon" aria-hidden="true"><use href="#i-home"/></svg>
+          <span class="nav-link__text">Dashboard</span>
+        </a>
+        <a class="nav-link{{ ' is-active' if ep == 'participant_history' }}" href="{{ url_for('participant_history') }}"{% if ep == 'participant_history' %} aria-current="page"{% endif %}>
+          <svg class="nav-link__icon" aria-hidden="true"><use href="#i-clock"/></svg>
+          <span class="nav-link__text">Riwayat</span>
+        </a>
+        <a class="nav-link" href="{{ url_for('logout') }}">
+          <svg class="nav-link__icon" aria-hidden="true"><use href="#i-logout"/></svg>
+          <span class="nav-link__text">LogOut</span>
+        </a>
+      </nav>
+    </aside>
+
+    <div class="main-column">
+
+      {# ================= TOPBAR ================= #}
+      <header class="topbar">
+        <a class="topbar__brand-mobile" href="{{ url_for('participant_dashboard') }}" aria-label="HadirKu">
+          <svg class="topbar__brand-logo" aria-hidden="true"><use href="#i-logo"/></svg>
+        </a>
+        <div class="user-chip" title="{{ nama_peserta }}">
+          <svg class="user-chip__icon" aria-hidden="true"><use href="#i-user"/></svg>
+          <span class="user-chip__name">{{ nama_peserta }}</span>
+        </div>
+        {% block topbar_action %}{% endblock %}
+      </header>
+
+      {# ================= KONTEN ================= #}
+      <main class="content" id="konten-utama">
+
+        {#- Flash message. Halaman boleh menempatkannya sendiri lewat self.flash_messages(). -#}
+        {% block flash_slot %}{% block flash_messages %}
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              <div class="flash-stack" role="status" aria-live="polite">
+                {% for category, message in messages %}
+                  {% set kind = category if category in ('success', 'warning', 'danger') else 'danger' %}
+                  <div class="flash flash--{{ kind }}" data-flash>
+                    <svg class="flash__icon" aria-hidden="true"><use href="#i-{{ 'check' if kind == 'success' else ('warn' if kind == 'warning' else 'danger') }}-circle"/></svg>
+                    <div class="flash__body">
+                      <p class="flash__title">{{ message }}</p>
+                      {% block flash_detail scoped %}{% endblock %}
+                    </div>
+                    <button class="flash__close" type="button" data-flash-close aria-label="Tutup pesan">
+                      <svg aria-hidden="true"><use href="#i-close"/></svg>
+                    </button>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          {% endwith %}
+        {% endblock %}{% endblock %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* Tutup flash message. */
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-flash-close]');
+        if (!btn) return;
+        var box = btn.closest('[data-flash]');
+        if (box) box.remove();
+      });
+
+      /* Cegah klik ganda pada tombol yang mengirim form absensi. */
+      document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form.hasAttribute('data-once')) return;
+        var btn = form.querySelector('button[type="submit"]');
+        if (btn) { btn.setAttribute('aria-busy', 'true'); setTimeout(function () { btn.disabled = true; }, 0); }
+      });
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

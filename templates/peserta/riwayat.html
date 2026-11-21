@@ -1,0 +1,66 @@
+{% extends "peserta/base_peserta.html" %}
+
+{% block title %}Riwayat Absensi{% endblock %}
+
+{% block content %}
+  {# ===== A. Header ===== #}
+  <header class="page-head">
+    <h1 class="page-title">Riwayat Absensi Saya</h1>
+    <p class="page-subtitle">Lihat catatan kehadiran Anda.</p>
+  </header>
+
+  {# ===== B. Filter bulan (GET ?month=YYYY-MM) ===== #}
+  <form class="month-filter" method="GET" action="{{ url_for('participant_history') }}">
+    <label class="month-filter__label" for="month">Pilih Bulan</label>
+    <div class="month-filter__row">
+      <div class="month-filter__field">
+        <input class="month-filter__input" type="month" id="month" name="month"
+               value="{{ month }}" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" required>
+        <svg class="month-filter__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </div>
+      <button class="month-filter__btn" type="submit">Cari</button>
+    </div>
+  </form>
+
+  {# ===== C. Tabel riwayat / D. Empty state ===== #}
+  {% if records %}
+    <section class="table-card" aria-label="Riwayat absensi {{ bulan_label(month) }}">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel riwayat absensi, dapat digulir">
+        <table class="data-table data-table--history">
+          <thead>
+            <tr>
+              <th scope="col">No</th>
+              <th scope="col">Tanggal</th>
+              <th scope="col">Jam Masuk</th>
+              <th scope="col">Jam Pulang</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in records %}
+              <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ tgl(r.attendance_date) }}</td>
+                <td>{{ jam(r.check_in) }}</td>
+                <td>{{ jam(r.check_out) }}</td>
+                <td>
+                  {% set st = r.status if r.status in ('hadir', 'izin', 'sakit', 'alpha') else 'alpha' %}
+                  <span class="badge badge--{{ st }}">{{ st }}</span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="table-footer">{{ records | length }} catatan pada {{ bulan_label(month) }}</div>
+    </section>
+  {% else %}
+    <section class="table-card">
+      <div class="empty-state">
+        <svg class="empty-state__icon" aria-hidden="true"><use href="#i-clock"/></svg>
+        <p class="empty-state__title">Belum ada catatan kehadiran</p>
+        <p class="empty-state__text">Tidak ada data absensi pada {{ bulan_label(month) }}. Pilih bulan lain lalu tekan Cari.</p>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

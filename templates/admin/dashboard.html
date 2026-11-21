@@ -1,0 +1,133 @@
+{% extends "admin/base_admin.html" %}
+{#- Dihitung di level atas agar terlihat oleh block content maupun scripts. -#}
+{% set chart_total = (days | sum(attribute='hadir')) + (days | sum(attribute='izin')) + (days | sum(attribute='sakit')) + (days | sum(attribute='alpha')) %}
+{% block title %}Dashboard Admin{% endblock %}
+{% block page_label %}Dashboard Admin{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Selamat Datang, {{ nama_admin }}</h1>
+    <p class="page-subtitle">Kelola data peserta magang dengan mudah dan efisien.</p>
+  </div>
+  <div class="date-chip"><i class="bi bi-calendar3" aria-hidden="true"></i><span>{{ tgl_hari(today) }}</span></div>
+</div>
+
+<section class="stats-grid stats-grid--5" aria-label="Ringkasan kehadiran hari ini">
+  <article class="stat-card stat-card--blue">
+    <div class="stat-card__top">
+      <span class="stat-card__icon stat-card__icon--blue"><i class="bi bi-people-fill" aria-hidden="true"></i></span>
+      <div class="stat-card__main"><span class="stat-card__label">Total Peserta</span><strong class="stat-card__value">{{ stats.participants }}</strong></div>
+    </div>
+    <p class="stat-card__note">Peserta Magang</p>
+  </article>
+  <article class="stat-card stat-card--green">
+    <div class="stat-card__top">
+      <span class="stat-card__icon stat-card__icon--green"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
+      <div class="stat-card__main"><span class="stat-card__label">Hadir Hari Ini</span><strong class="stat-card__value">{{ stats.hadir }}</strong></div>
+    </div>
+    <p class="stat-card__note">Dari {{ stats.participants }} Peserta</p>
+  </article>
+  <article class="stat-card stat-card--yellow">
+    <div class="stat-card__top">
+      <span class="stat-card__icon stat-card__icon--yellow"><i class="bi bi-calendar2-week-fill" aria-hidden="true"></i></span>
+      <div class="stat-card__main"><span class="stat-card__label">Izin Hari Ini</span><strong class="stat-card__value">{{ stats.izin }}</strong></div>
+    </div>
+    <p class="stat-card__note">Dari {{ stats.participants }} Peserta</p>
+  </article>
+  <article class="stat-card stat-card--red">
+    <div class="stat-card__top">
+      <span class="stat-card__icon stat-card__icon--red"><i class="bi bi-thermometer-half" aria-hidden="true"></i></span>
+      <div class="stat-card__main"><span class="stat-card__label">Sakit Hari Ini</span><strong class="stat-card__value">{{ stats.sakit }}</strong></div>
+    </div>
+    <p class="stat-card__note">Dari {{ stats.participants }} Peserta</p>
+  </article>
+  <article class="stat-card stat-card--gray">
+    <div class="stat-card__top">
+      <span class="stat-card__icon stat-card__icon--gray"><i class="bi bi-slash-circle" aria-hidden="true"></i></span>
+      <div class="stat-card__main"><span class="stat-card__label">Alpha Hari Ini</span><strong class="stat-card__value">{{ stats.alpha }}</strong></div>
+    </div>
+    <p class="stat-card__note">Dari {{ stats.participants }} Peserta</p>
+  </article>
+</section>
+
+<section class="panel chart-panel" aria-labelledby="chartTitle">
+  <div class="panel__head">
+    <i class="bi bi-bar-chart-fill panel__icon" aria-hidden="true"></i>
+    <h2 class="panel__title" id="chartTitle">Grafik Kehadiran (7 Hari Terakhir)</h2>
+  </div>
+
+  {% if chart_total %}
+    <div class="chart-wrap">
+      <canvas id="attendanceChart" role="img" aria-label="Grafik batang kehadiran peserta selama tujuh hari terakhir"></canvas>
+    </div>
+    <p class="empty-state empty-state--inline" id="chartFallback" hidden>
+      <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+      Grafik tidak dapat dimuat. Periksa koneksi internet lalu muat ulang halaman.
+    </p>
+    <table class="sr-only">
+      <caption>Data kehadiran tujuh hari terakhir</caption>
+      <thead><tr><th>Tanggal</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alpha</th></tr></thead>
+      <tbody>
+        {% for d in days %}
+          <tr><td>{{ d.label }}</td><td>{{ d.hadir }}</td><td>{{ d.izin }}</td><td>{{ d.sakit }}</td><td>{{ d.alpha }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">
+      <i class="bi bi-bar-chart" aria-hidden="true"></i>
+      <p class="empty-state__title">Belum ada data absensi</p>
+      <p class="empty-state__text">Grafik akan tampil setelah ada absensi dalam 7 hari terakhir.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if chart_total %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    var canvas = document.getElementById('attendanceChart');
+    if (!canvas) return;
+    if (typeof Chart === 'undefined') {
+      canvas.parentElement.hidden = true;
+      document.getElementById('chartFallback').hidden = false;
+      return;
+    }
+    /* SUM() MySQL bisa terkirim sebagai teks, jadi dipaksa menjadi angka. */
+    var days = {{ days | tojson }};
+    function series(key) { return days.map(function (d) { return Number(d[key]) || 0; }); }
+    function bar(label, key, color) {
+      return { label: label, data: series(key), backgroundColor: color, borderRadius: 4, maxBarThickness: 30 };
+    }
+    new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: days.map(function (d) { return d.label; }),
+        datasets: [
+          bar('Hadir', 'hadir', '#139a7c'),
+          bar('Izin', 'izin', '#f7b93e'),
+          bar('Sakit', 'sakit', '#f26d6d'),
+          bar('Alpha', 'alpha', '#9aa5b1')
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { position: 'top', align: 'end', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 9, boxHeight: 9, color: '#103b5b', font: { family: 'Outfit', size: 13 } } },
+          tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + c.parsed.y + ' peserta'; } } }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#103b5b', font: { family: 'Outfit', size: 12 } } },
+          y: { beginAtZero: true, ticks: { precision: 0, color: '#103b5b', font: { family: 'Outfit', size: 12 } }, grid: { color: '#e8edf1' } }
+        }
+      }
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}

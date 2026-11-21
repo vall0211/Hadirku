@@ -1,0 +1,71 @@
+Aplikasi Hadirku/
+│
+├── .venv/                          # Lingkungan Virtual Python
+│
+├── .env                            # Variabel Lingkungan
+├── .env.example                    # Contoh Variabel Lingkungan
+├── .gitignore                      # Daftar File yang Diabaikan Git
+│
+├── app.py                          # Aplikasi Utama
+├── config.py                       # Konfigurasi Aplikasi
+├── database.py                     # Koneksi Database
+├── requirements.txt                # Daftar Kebutuhan Library
+│
+├── database/
+│   └── hadirku.sql                 # Struktur Database
+│
+├── catatan/
+│   ├── Algoritma Design/
+│   │   │
+│   │   ├── Admin/
+│   │   │   ├── Admin Dashboard to Logout.png
+│   │   │   ├── Admin Dashboard.png
+│   │   │   ├── Admin Izin Sakit...png
+│   │   │   ├── Admin Kelola Peserta 1..png
+│   │   │   ├── Admin Kelola Peserta 2..png
+│   │   │   ├── Admin Rekap Absensi.png
+│   │   │   └── Tampilan login Admin.png
+│   │   │
+│   │   └── Peserta Magang (user)/
+│   │       ├── 1.png
+│   │       ├── 2.png
+│   │       ├── 3.png
+│   │       ├── 4.png
+│   │       ├── 5.png
+│   │       ├── 6.png
+│   │       ├── login 1.png
+│   │       ├── login 2.png
+│   │       └── login 3.png
+│   │
+│   └── catatan.txt                 # Dokumentasi Struktur Proyek
+│
+├── templates/
+│   │
+│   ├── auth/
+│   │   ├── login.html              # Halaman Login
+│   │   └── register.html           # Halaman Registrasi
+│   │
+│   ├── admin/
+│   │   ├── base_admin.html         # Template Utama Admin
+│   │   ├── dashboard.html          # Dashboard Admin
+│   │   ├── kelola_peserta.html     # Pengelolaan Peserta
+│   │   ├── pengajuan_izin.html     # Pengelolaan Izin dan Sakit
+│   │   └── rekap_absensi.html      # Rekapitulasi Absensi
+│   │
+│   └── peserta/
+│       ├── base_peserta.html       # Template Utama Peserta
+│       ├── dashboard.html         # Dashboard Peserta
+│       ├── pengajuan_izin.html     # Pengajuan Izin dan Sakit
+│       └── riwayat.html            # Riwayat Absensi
+│
+└── static/
+    │
+    ├── css/
+    │   ├── style.css               # Gaya Umum
+    │   ├── admin.css               # Gaya Admin
+    │   └── peserta.css             # Gaya Peserta
+    │
+    ├── js/
+    │   └── interaksi.js             # Interaksi Aplikasi
+    │
+    └── images/                     # Aset Gambar

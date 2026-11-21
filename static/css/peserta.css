@@ -1,0 +1,841 @@
+/* ==========================================================================
+   HadirKu - Stylesheet modul PESERTA
+   Semua selector berada di bawah .peserta-page agar tidak memengaruhi
+   halaman admin maupun autentikasi.
+
+   Daftar isi
+   1. Design tokens        8. Summary cards
+   2. Reset lokal          9. History
+   3. Layout              10. Leave request
+   4. Sidebar             11. Flash messages
+   5. Topbar              12. Responsive
+   6. Dashboard           13. Accessibility
+   7. Attendance cards / actions
+   ========================================================================== */
+
+/* ---------- 1. Design tokens ---------- */
+.peserta-page {
+  /* Warna identitas */
+  --navy: #0c2638;
+  --navy-sidebar: #0d293b;
+  --teal: #008f83;
+  --teal-dark: #006b68;
+  --teal-active: #07806f;
+  --cyan: #00aec7;          /* ujung terang gradien panel aksi */
+  --bg: #f3f6f9;
+  --white: #ffffff;
+  --text: #103b5b;
+  --text-muted: #65798b;
+  --text-label: #7f98b0;    /* label kecil pada kartu */
+  --border: #d6dee5;
+  --border-strong: #aab6c2;
+
+  /* Warna status */
+  --hadir: #0ea65a;
+  --hadir-soft: #82d8b0;
+  --izin: #f4c430;
+  --izin-soft: #f9e08f;
+  --sakit: #e5484d;
+  --sakit-soft: #f4a09b;
+  --alpha: #6b7785;
+  --alpha-soft: #e6e6e8;
+
+  /* Flash */
+  --success: #17a02a;
+  --success-bg: #ddf8ea;
+  --success-line: #6fbf93;
+  --warning: #8a5a00;
+  --warning-bg: #fff2d6;
+  --warning-line: #e6b94d;
+  --danger: #b42336;
+  --danger-bg: #fde7ea;
+  --danger-line: #e48a96;
+
+  /* Bentuk */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+  --shadow-card: 0 4px 8px -2px rgba(16, 40, 62, 0.28);
+  --shadow-soft: 0 2px 6px rgba(16, 40, 62, 0.14);
+
+  /* Ukuran layout */
+  --sidebar-w: 210px;
+  --topbar-h: 76px;
+  --gutter: 24px;
+
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --font: "Outfit", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+
+/* ---------- 2. Reset lokal ---------- */
+.peserta-page,
+.peserta-page *,
+.peserta-page *::before,
+.peserta-page *::after { box-sizing: border-box; }
+
+.peserta-page {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--navy-sidebar);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+.peserta-page h1,
+.peserta-page h2,
+.peserta-page h3,
+.peserta-page p { margin: 0; }
+
+.peserta-page a { color: inherit; text-decoration: none; }
+.peserta-page button,
+.peserta-page input,
+.peserta-page select,
+.peserta-page textarea { font: inherit; color: inherit; }
+.peserta-page svg { display: block; flex: none; }
+.peserta-page .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Waktu "07:24": teks tetap HH:MM, tampilan diberi jarak seperti referensi. */
+.peserta-page .time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.peserta-page .time--spaced .time__sep { margin: 0 0.28em; }
+
+/* ---------- 3. Layout ---------- */
+.peserta-page .app-shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.peserta-page .main-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--bg);
+}
+
+.peserta-page .content {
+  flex: 1;
+  padding: 22px var(--gutter) 40px;
+  border-top: 1px solid var(--border);
+}
+
+.peserta-page .page-head { margin-bottom: 14px; }
+
+.peserta-page .page-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.peserta-page .page-subtitle {
+  margin-top: 2px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.peserta-page .panel {
+  background: var(--white);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- 4. Sidebar ---------- */
+.peserta-page .sidebar {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  height: 100dvh;
+  padding: 24px 0;
+  background: var(--navy-sidebar);
+  color: var(--white);
+}
+
+.peserta-page .sidebar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 12px 28px;
+  padding: 2px 4px;
+  border-radius: var(--radius-sm);
+}
+
+.peserta-page .sidebar__logo { width: 42px; height: 42px; }
+
+.peserta-page .sidebar__name {
+  font-size: 1.65rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.peserta-page .sidebar__nav { display: grid; gap: 4px; }
+
+.peserta-page .nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 8px 18px;
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--white);
+  background: transparent;
+  transition: background-color 0.2s var(--ease);
+}
+
+.peserta-page .nav-link__icon { width: 24px; height: 24px; }
+
+.peserta-page .nav-link:hover { background: rgba(255, 255, 255, 0.08); }
+
+.peserta-page .nav-link.is-active,
+.peserta-page .nav-link.is-active:hover { background: var(--teal-active); }
+
+/* ---------- 5. Topbar ---------- */
+.peserta-page .topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--topbar-h);
+  padding: 12px var(--gutter);
+  background: var(--white);
+}
+
+.peserta-page .topbar__brand-mobile { display: none; }
+
+.peserta-page .user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 16px 0 8px;
+  color: var(--text);
+  background: #c9ced6;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.peserta-page .user-chip__icon { width: 26px; height: 26px; }
+
+.peserta-page .user-chip__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.peserta-page .btn-pengajuan {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 40px;
+  padding: 0 14px 0 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--white);
+  background: var(--teal);
+  border: 1px solid var(--teal-dark);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
+  transition: background-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.peserta-page .btn-pengajuan svg { width: 22px; height: 22px; }
+.peserta-page .btn-pengajuan:hover { background: var(--teal-dark); transform: translateY(-1px); }
+
+/* ---------- 6. Dashboard ---------- */
+.peserta-page .dash-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.peserta-page .dash-greeting { min-width: 0; }
+
+.peserta-page .dash-greeting__title {
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.peserta-page .dash-greeting__wave { font-size: 1.4rem; }
+
+.peserta-page .dash-greeting__sub {
+  margin-top: 2px;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.peserta-page .dash-clock { text-align: right; flex: none; }
+
+.peserta-page .dash-clock__date {
+  font-size: 0.95rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.peserta-page .dash-clock__time {
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.peserta-page .dash-section-title {
+  margin: 22px 0 14px;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+/* ---------- 7. Attendance cards & actions ---------- */
+.peserta-page .attendance-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px;
+}
+
+.peserta-page .att-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 148px;
+  padding: 18px 16px;
+}
+
+.peserta-page .att-card__icon { width: 68px; height: 68px; align-self: flex-start; margin-top: 4px; }
+
+.peserta-page .att-card__body { min-width: 0; }
+
+.peserta-page .att-card__label {
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--text-label);
+}
+
+.peserta-page .att-card__value {
+  margin-top: 2px;
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.peserta-page .att-card__value--time { font-size: 2rem; font-weight: 700; }
+
+.peserta-page .att-card__value--empty { font-size: 2rem; font-weight: 700; line-height: 1; }
+
+.peserta-page .att-card__note {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.peserta-page .action-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 82px;
+  margin-top: 22px;
+  padding: 16px 26px;
+  color: var(--white);
+  background: linear-gradient(90deg, var(--cyan) 0%, var(--teal-dark) 100%);
+  border: 1px solid var(--teal-dark);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-soft);
+}
+
+.peserta-page .action-panel__text {
+  font-size: 1.35rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.peserta-page .action-panel--info { background: var(--teal-dark); }
+
+.peserta-page .action-form { margin: 0; flex: none; }
+
+.peserta-page .btn-action {
+  min-width: 128px;
+  height: 44px;
+  padding: 0 22px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--teal-dark);
+  background: var(--white);
+  border: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), opacity 0.2s var(--ease);
+}
+
+.peserta-page .btn-action:hover { transform: translateY(-1px); box-shadow: 0 6px 12px -4px rgba(0, 0, 0, 0.35); }
+.peserta-page .btn-action:active { transform: translateY(0); }
+.peserta-page .btn-action:disabled { opacity: 0.7; cursor: progress; transform: none; }
+
+/* ---------- 8. Summary cards ---------- */
+.peserta-page .summary-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 26px;
+  padding: 0 14px;
+}
+
+.peserta-page .sum-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 92px;
+  padding: 12px 14px;
+  color: #1b2a36;
+  border: 1px solid #5d6770;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.peserta-page .sum-card--hadir { background: var(--hadir-soft); }
+.peserta-page .sum-card--izin  { background: var(--izin-soft); }
+.peserta-page .sum-card--sakit { background: var(--sakit-soft); }
+.peserta-page .sum-card--alpha { background: var(--alpha-soft); }
+
+.peserta-page .sum-card__icon { width: 38px; height: 38px; }
+
+.peserta-page .sum-card__name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.peserta-page .sum-card__count {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* ---------- 9. History ---------- */
+.peserta-page .month-filter { margin: 8px 0 18px; }
+
+.peserta-page .month-filter__label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.peserta-page .month-filter__row {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  max-width: 440px;
+  height: 40px;
+  box-shadow: var(--shadow-card);
+  border-radius: 4px;
+}
+
+.peserta-page .month-filter__field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: var(--navy-sidebar);
+  border-radius: 4px 0 0 4px;
+}
+
+.peserta-page .month-filter__input {
+  width: 100%;
+  height: 100%;
+  padding: 0 44px 0 12px;
+  color: var(--white);
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color-scheme: dark;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.peserta-page .month-filter__input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.peserta-page .month-filter__chevron {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 22px;
+  height: 22px;
+  padding: 2px;
+  color: var(--white);
+  background: #6a7480;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.peserta-page .month-filter__btn {
+  flex: none;
+  min-width: 84px;
+  padding: 0 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--white);
+  background: var(--teal-active);
+  border: 0;
+  border-radius: 0 4px 4px 0;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease);
+}
+
+.peserta-page .month-filter__btn:hover { background: var(--teal-dark); }
+
+.peserta-page .table-card {
+  overflow: hidden;
+  background: var(--white);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  box-shadow: var(--shadow-card);
+}
+
+.peserta-page .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+.peserta-page .data-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.peserta-page .data-table thead th {
+  padding: 18px 16px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #2a4a66;
+  text-align: center;
+  white-space: nowrap;
+  background: #c5cad2;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.peserta-page .data-table tbody td {
+  padding: 16px;
+  font-weight: 600;
+  text-align: center;
+  vertical-align: middle;
+  background: var(--white);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.peserta-page .data-table td.is-left { text-align: left; }
+.peserta-page .data-table--history tbody td { white-space: nowrap; }
+.peserta-page .data-table td.is-muted { font-weight: 500; color: var(--text-muted); }
+
+.peserta-page .data-table--history td:first-child,
+.peserta-page .data-table--history th:first-child { width: 72px; }
+
+.peserta-page .table-footer {
+  padding: 8px 16px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #4b6177;
+  text-align: right;
+  background: #c5cad2;
+}
+
+/* Badge status */
+.peserta-page .badge {
+  display: inline-block;
+  min-width: 80px;
+  padding: 6px 18px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: capitalize;
+  color: var(--white);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-soft);
+}
+
+.peserta-page .badge--hadir,
+.peserta-page .badge--approved { background: var(--hadir); }
+.peserta-page .badge--izin,
+.peserta-page .badge--pending  { color: #3d2d00; background: var(--izin); }
+.peserta-page .badge--sakit,
+.peserta-page .badge--rejected { background: var(--sakit); }
+.peserta-page .badge--alpha    { background: var(--alpha); }
+
+/* Empty state */
+.peserta-page .empty-state {
+  padding: 44px 20px;
+  text-align: center;
+  background: var(--white);
+}
+
+.peserta-page .empty-state__icon { width: 56px; height: 56px; margin: 0 auto 12px; color: var(--text-label); }
+.peserta-page .empty-state__title { font-size: 1.15rem; font-weight: 600; }
+.peserta-page .empty-state__text { margin-top: 4px; font-size: 0.92rem; color: var(--text-muted); }
+
+/* ---------- 10. Leave request ---------- */
+.peserta-page .leave-form {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+  padding: 22px;
+}
+
+.peserta-page .leave-form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.peserta-page .field { display: grid; gap: 6px; }
+
+.peserta-page .field__label { font-size: 0.9rem; font-weight: 600; }
+.peserta-page .field__required { color: var(--danger); }
+
+.peserta-page .field__control {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  color: var(--text);
+  background: var(--white);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.peserta-page textarea.field__control { min-height: 110px; resize: vertical; }
+.peserta-page .field__control:hover { border-color: var(--text-muted); }
+
+.peserta-page .field__control:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 4px rgba(0, 143, 131, 0.18);
+  outline: none;
+}
+
+.peserta-page .btn-submit {
+  justify-self: start;
+  min-width: 180px;
+  height: 46px;
+  padding: 0 24px;
+  font-weight: 700;
+  color: var(--white);
+  background: var(--teal);
+  border: 1px solid var(--teal-dark);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.peserta-page .btn-submit:hover { background: var(--teal-dark); transform: translateY(-1px); }
+.peserta-page .btn-submit:active { transform: translateY(0); }
+
+.peserta-page .section-title { margin: 28px 0 12px; font-size: 1.15rem; font-weight: 600; }
+
+.peserta-page .data-table--leave { min-width: 680px; }
+.peserta-page .data-table--leave td.reason { max-width: 280px; font-weight: 500; overflow-wrap: anywhere; white-space: pre-line; }
+
+/* ---------- 11. Flash messages ---------- */
+.peserta-page .flash-stack { display: grid; gap: 10px; margin-bottom: 18px; }
+
+.peserta-page .action-panel + .flash-stack { margin-top: 22px; }
+
+.peserta-page .flash {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--success-line);
+  border-radius: var(--radius-sm);
+  animation: peserta-rise 0.35s var(--ease) both;
+}
+
+.peserta-page .flash__icon { width: 52px; height: 52px; }
+.peserta-page .flash__body { flex: 1; min-width: 0; }
+
+.peserta-page .flash__title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.peserta-page .flash__detail {
+  margin-top: 2px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.peserta-page .flash__close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: #1b2a36;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease);
+}
+
+.peserta-page .flash__close:hover { background: rgba(0, 0, 0, 0.08); }
+.peserta-page .flash__close svg { width: 18px; height: 18px; }
+
+.peserta-page .flash--success { color: var(--success); background: var(--success-bg); border-color: var(--success-line); }
+.peserta-page .flash--warning { color: var(--warning); background: var(--warning-bg); border-color: var(--warning-line); }
+.peserta-page .flash--danger  { color: var(--danger);  background: var(--danger-bg);  border-color: var(--danger-line); }
+
+@keyframes peserta-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- 12. Responsive ---------- */
+@media (max-width: 1100px) {
+  .peserta-page { --sidebar-w: 184px; --gutter: 18px; }
+  .peserta-page .attendance-cards,
+  .peserta-page .summary-cards { gap: 16px; }
+  .peserta-page .summary-cards { padding: 0; }
+  .peserta-page .att-card__icon { width: 56px; height: 56px; }
+  .peserta-page .att-card__value--time,
+  .peserta-page .att-card__value--empty { font-size: 1.7rem; }
+}
+
+/* Tablet & mobile: sidebar menjadi navigasi bawah. */
+@media (max-width: 860px) {
+  .peserta-page .app-shell { display: block; }
+  .peserta-page .main-column { min-height: 100vh; min-height: 100dvh; padding-bottom: 72px; }
+
+  .peserta-page .sidebar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 20;
+    height: auto;
+    padding: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .peserta-page .sidebar__brand { display: none; }
+
+  .peserta-page .sidebar__nav { grid-template-columns: repeat(3, 1fr); gap: 0; }
+
+  .peserta-page .nav-link {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 62px;
+    padding: 8px 6px;
+    font-size: 0.78rem;
+    text-align: center;
+  }
+
+  .peserta-page .nav-link__icon { width: 24px; height: 24px; }
+
+  .peserta-page .topbar__brand-mobile { display: block; flex: none; }
+  .peserta-page .topbar__brand-logo { width: 38px; height: 38px; }
+  .peserta-page .topbar { justify-content: flex-start; }
+  .peserta-page .user-chip { flex: 1; max-width: 340px; }
+  .peserta-page .btn-pengajuan { margin-left: auto; }
+
+  .peserta-page .attendance-cards { grid-template-columns: 1fr; gap: 12px; }
+  .peserta-page .att-card { min-height: 108px; }
+  .peserta-page .att-card__icon { align-self: center; margin-top: 0; }
+  .peserta-page .summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+
+@media (max-width: 560px) {
+  .peserta-page { --gutter: 14px; }
+
+  .peserta-page .content { padding-top: 16px; }
+
+  .peserta-page .dash-head { flex-direction: column; gap: 10px; }
+  .peserta-page .dash-clock { text-align: left; }
+  .peserta-page .dash-greeting__title { font-size: 1.35rem; }
+
+  .peserta-page .btn-pengajuan span { display: none; }
+  .peserta-page .btn-pengajuan { padding: 0 9px; }
+
+  .peserta-page .action-panel { flex-direction: column; align-items: stretch; text-align: center; gap: 14px; padding: 18px 16px; }
+  .peserta-page .action-panel__text { font-size: 1.1rem; }
+  .peserta-page .action-form,
+  .peserta-page .btn-action { width: 100%; }
+
+  .peserta-page .sum-card { flex-direction: column; gap: 4px; min-height: 96px; text-align: center; }
+
+  .peserta-page .flash { gap: 12px; padding: 12px; }
+  .peserta-page .flash__icon { width: 40px; height: 40px; }
+  .peserta-page .flash__title { font-size: 1.05rem; }
+
+  .peserta-page .leave-form { padding: 16px; }
+  .peserta-page .leave-form__row { grid-template-columns: 1fr; }
+  .peserta-page .btn-submit { justify-self: stretch; }
+
+  .peserta-page .month-filter__row { max-width: none; }
+}
+
+/* ---------- 13. Accessibility ---------- */
+.peserta-page .skip-link {
+  position: absolute;
+  top: -48px;
+  left: 8px;
+  z-index: 100;
+  padding: 10px 14px;
+  color: var(--white);
+  background: var(--teal-dark);
+  border-radius: var(--radius-sm);
+  transition: top 0.2s var(--ease);
+}
+
+.peserta-page .skip-link:focus { top: 8px; }
+
+.peserta-page a:focus-visible,
+.peserta-page button:focus-visible,
+.peserta-page input:focus-visible,
+.peserta-page select:focus-visible,
+.peserta-page textarea:focus-visible {
+  outline: 3px solid #4cc3b8;
+  outline-offset: 2px;
+}
+
+.peserta-page .action-panel .btn-action:focus-visible { outline-color: var(--white); }
+
+@media (prefers-reduced-motion: reduce) {
+  .peserta-page *,
+  .peserta-page *::before,
+  .peserta-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

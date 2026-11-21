@@ -1,0 +1,109 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Pengajuan Izin &amp; Sakit{% endblock %}
+{% block page_label %}Pengajuan Izin &amp; Sakit{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Pengajuan Izin &amp; Sakit</h1>
+    <p class="page-subtitle">Kelola dan periksa pengajuan izin serta sakit peserta.</p>
+  </div>
+</div>
+
+<section class="stats-grid stats-grid--4" aria-label="Ringkasan pengajuan">
+  <article class="stat-card stat-card--blue stat-card--compact">
+    <span class="stat-card__icon stat-card__icon--blue"><i class="bi bi-calendar-check-fill" aria-hidden="true"></i></span>
+    <div class="stat-card__main"><strong class="stat-card__value">{{ counts.total or 0 }}</strong><span class="stat-card__label">Total Pengajuan</span></div>
+  </article>
+  <article class="stat-card stat-card--yellow stat-card--compact">
+    <span class="stat-card__icon stat-card__icon--yellow"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+    <div class="stat-card__main"><strong class="stat-card__value">{{ counts.pending or 0 }}</strong><span class="stat-card__label">Menunggu</span></div>
+  </article>
+  <article class="stat-card stat-card--green stat-card--compact">
+    <span class="stat-card__icon stat-card__icon--green"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
+    <div class="stat-card__main"><strong class="stat-card__value">{{ counts.approved or 0 }}</strong><span class="stat-card__label">Disetujui</span></div>
+  </article>
+  <article class="stat-card stat-card--red stat-card--compact">
+    <span class="stat-card__icon stat-card__icon--red"><i class="bi bi-slash-circle" aria-hidden="true"></i></span>
+    <div class="stat-card__main"><strong class="stat-card__value">{{ counts.rejected or 0 }}</strong><span class="stat-card__label">Ditolak</span></div>
+  </article>
+</section>
+
+{% if requests_data %}
+  <section class="table-card" aria-label="Daftar pengajuan izin dan sakit">
+    <div class="table-scroll">
+      <table class="data-table data-table--requests">
+        <thead>
+          <tr>
+            <th scope="col" class="col-no">No.</th>
+            <th scope="col" class="col-left">Nama Peserta</th>
+            <th scope="col" class="col-left">Username</th>
+            <th scope="col">Tanggal Pengajuan</th>
+            <th scope="col">Tanggal Izin</th>
+            <th scope="col">Jenis</th>
+            <th scope="col" class="col-left">Alasan</th>
+            <th scope="col">Status</th>
+            <th scope="col">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in requests_data %}
+            <tr>
+              <td class="col-no">{{ loop.index }}</td>
+              <td class="col-left cell-strong">{{ r.full_name }}</td>
+              <td class="col-left">{{ r.username }}</td>
+              <td class="cell-date">{{ tgl(r.request_date) }}</td>
+              <td class="cell-date cell-strong">{{ tgl(r.leave_date) }}</td>
+              <td>
+                {% if r.type == 'sakit' %}
+                  <span class="badge badge--soft-sakit">Sakit</span>
+                {% else %}
+                  <span class="badge badge--soft-izin">Izin</span>
+                {% endif %}
+              </td>
+              <td class="col-left cell-reason">{{ r.reason }}</td>
+              <td>
+                {% if r.status == 'approved' %}
+                  <span class="badge badge--approved">Disetujui</span>
+                {% elif r.status == 'rejected' %}
+                  <span class="badge badge--rejected">Ditolak</span>
+                {% else %}
+                  <span class="badge badge--pending">Menunggu</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if r.status == 'pending' %}
+                  <div class="action-group">
+                    <form method="post" action="{{ url_for('review_leave_request', request_id=r.id) }}"
+                          data-confirm="Setujui pengajuan {{ r.type }} dari {{ r.full_name }} untuk tanggal {{ tgl(r.leave_date) }}? Status {{ r.type }} akan dicatat pada absensi tanggal tersebut."
+                          data-confirm-label="Setujui">
+                      <input type="hidden" name="decision" value="approved">
+                      <button class="btn btn--primary btn--sm" type="submit">Setujui</button>
+                    </form>
+                    <form method="post" action="{{ url_for('review_leave_request', request_id=r.id) }}"
+                          data-confirm="Tolak pengajuan {{ r.type }} dari {{ r.full_name }} untuk tanggal {{ tgl(r.leave_date) }}?"
+                          data-confirm-label="Tolak" data-confirm-tone="danger">
+                      <input type="hidden" name="decision" value="rejected">
+                      <button class="btn btn--outline-danger btn--sm" type="submit">Tolak</button>
+                    </form>
+                  </div>
+                {% else %}
+                  <span class="cell-muted">Sudah diproses</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% else %}
+  <section class="table-card">
+    <div class="empty-state">
+      <i class="bi bi-inbox" aria-hidden="true"></i>
+      <p class="empty-state__title">Belum ada pengajuan</p>
+      <p class="empty-state__text">Pengajuan izin dan sakit dari peserta akan tampil di sini.</p>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}
