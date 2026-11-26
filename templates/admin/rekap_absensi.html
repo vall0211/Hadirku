@@ -4,6 +4,7 @@
 
 {% block content %}
 {% set ada_data = (rows | map(attribute='total') | map('int') | sum) > 0 %}
+{% set belum_berjalan = period_end < period_start %}
 
 <div class="page-head">
   <div>
@@ -15,7 +16,8 @@
 <form class="filter-bar" method="get" action="{{ url_for('admin_attendance_report') }}">
   <label class="filter-bar__label" for="month">Pilih Bulan</label>
   <div class="filter-bar__row">
-    <input class="filter-bar__input" type="month" id="month" name="month" value="{{ month }}" required>
+    <input class="filter-bar__input" type="month" id="month" name="month" value="{{ month }}"
+           placeholder="YYYY-MM" pattern="[0-9]{4}-(0[1-9]|1[0-2])" title="Format bulan: YYYY-MM, contoh 2026-11" required>
     <button class="filter-bar__button" type="submit">Cari</button>
   </div>
 </form>
@@ -34,7 +36,7 @@
             <th scope="col">Izin</th>
             <th scope="col">Sakit</th>
             <th scope="col">Alpha</th>
-            <th scope="col">Total Hari</th>
+            <th scope="col">Total</th>
           </tr>
         </thead>
         <tbody>
@@ -53,7 +55,17 @@
         </tbody>
       </table>
     </div>
-    {% if not ada_data %}
+
+    {# ===== Keterangan ===== #}
+    <p class="table-note"><i class="bi bi-info-circle" aria-hidden="true"></i>
+      {% if belum_berjalan %}
+        Bulan {{ bulan_label(month) }} belum berjalan, sehingga belum ada absensi yang dihitung.
+      {% else %}
+        Periode dihitung dari {{ tgl(period_start) }} sampai {{ tgl(period_end) }}{% if period_end == today %} (hari ini){% endif %}.
+      {% endif %}
+    </p>
+    <p class="table-note"><i class="bi bi-info-circle" aria-hidden="true"></i>Keterangan: Hadir = absen masuk tercatat; Izin dan Sakit = pengajuan yang disetujui admin; Alpha = tidak absen masuk sampai pukul 08.30; Total = jumlah catatan absensi pada periode (Hadir + Izin + Sakit + Alpha). Tanggal yang belum tiba belum dihitung.</p>
+    {% if not ada_data and not belum_berjalan %}
       <p class="table-note"><i class="bi bi-info-circle" aria-hidden="true"></i>Belum ada absensi tercatat pada {{ bulan_label(month) }}.</p>
     {% endif %}
   </section>
@@ -61,8 +73,8 @@
   <section class="table-card">
     <div class="empty-state">
       <i class="bi bi-clipboard-data" aria-hidden="true"></i>
-      <p class="empty-state__title">Belum ada data rekap</p>
-      <p class="empty-state__text">Rekap akan tampil setelah ada peserta terdaftar dan absensi tercatat.</p>
+      <p class="empty-state__title">Belum ada peserta</p>
+      <p class="empty-state__text">Rekap akan tampil setelah ada peserta terdaftar. Peserta tanpa absensi pada bulan terpilih tetap ditampilkan dengan nilai 0.</p>
     </div>
   </section>
 {% endif %}

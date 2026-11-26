@@ -262,6 +262,528 @@
   .auth-button { max-width: none; }
 }
 
+/* ==========================================================================
+   ANIMASI HALAMAN REGISTER & LOGIN (sistem gerak bersama)
+   Semua aturan di bawah memakai :is(.auth-page--register, .auth-page--login),
+   yaitu kelas yang dipasang di register.html dan login.html. Specificity sama
+   dengan selector lama, jadi tampilan Register tidak berubah.
+   Hanya transform, opacity, dan box-shadow yang dianimasikan (tanpa layout shift).
+   ========================================================================== */
+
+/* ---------- 1. Latar belakang ---------- */
+:is(.auth-page--register, .auth-page--login) .auth-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Gradien lembut yang berputar sangat lambat. Elemen persegi besar agar
+   sudut layar tidak pernah terbuka saat berputar; animasi hanya memakai transform. */
+:is(.auth-page--register, .auth-page--login) .auth-bg::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220vmax;
+  height: 220vmax;
+  margin: -110vmax 0 0 -110vmax;
+  background: linear-gradient(
+    135deg,
+    #ffffff 0%,
+    #e9f6f9 30%,
+    #ffffff 52%,
+    #def1f5 76%,
+    #ffffff 100%
+  );
+  animation: reg-spin 120s linear infinite;
+  will-change: transform;
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-bg__blob {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-bg__blob--1 {
+  top: -12%;
+  left: -8%;
+  width: clamp(260px, 42vw, 560px);
+  height: clamp(260px, 42vw, 560px);
+  background: radial-gradient(circle at 35% 35%, rgba(0, 159, 145, 0.26), rgba(0, 159, 145, 0) 70%);
+  animation: reg-drift-a 22s ease-in-out infinite alternate;
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-bg__blob--2 {
+  right: -10%;
+  bottom: -14%;
+  width: clamp(280px, 46vw, 620px);
+  height: clamp(280px, 46vw, 620px);
+  background: radial-gradient(circle at 60% 60%, rgba(0, 107, 128, 0.2), rgba(0, 107, 128, 0) 70%);
+  animation: reg-drift-b 26s ease-in-out infinite alternate;
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-bg__blob--3 {
+  top: 38%;
+  right: 12%;
+  width: clamp(160px, 24vw, 340px);
+  height: clamp(160px, 24vw, 340px);
+  background: radial-gradient(circle, rgba(120, 205, 225, 0.38), rgba(120, 205, 225, 0) 68%);
+  animation: reg-drift-c 18s ease-in-out infinite alternate, reg-glow 7s ease-in-out infinite alternate;
+}
+
+/* Bentuk garis tipis sebagai lapisan kedalaman. */
+:is(.auth-page--register, .auth-page--login) .auth-bg__shape {
+  position: absolute;
+  border: 1.5px solid rgba(0, 107, 128, 0.16);
+  will-change: transform;
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-bg__shape--ring {
+  top: 14%;
+  right: 14%;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  animation: reg-spin 70s linear infinite;
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-bg__shape--square {
+  bottom: 16%;
+  left: 12%;
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  border-color: rgba(0, 159, 145, 0.2);
+  animation: reg-spin 90s linear infinite reverse;
+}
+
+@keyframes reg-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes reg-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(6vw, 5vh, 0) scale(1.12); }
+}
+
+@keyframes reg-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1.05); }
+  to   { transform: translate3d(-5vw, -6vh, 0) scale(0.95); }
+}
+
+@keyframes reg-drift-c {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(-4vw, 6vh, 0) scale(1.15); }
+}
+
+@keyframes reg-glow {
+  from { opacity: 0.55; }
+  to   { opacity: 1; }
+}
+
+/* ---------- 2. Panel dan animasi bertahap ---------- */
+:is(.auth-page--register, .auth-page--login) .auth-panel {
+  position: relative;
+  z-index: 1;
+  animation: reg-panel-in 0.6s var(--ease) both;
+}
+
+@keyframes reg-panel-in {
+  from { opacity: 0; transform: translateY(22px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Fill mode "backwards": setelah selesai, transform kembali normal sehingga
+   efek hover/active (mis. pada tombol) tidak tertimpa keyframe akhir. */
+:is(.auth-page--register, .auth-page--login) .reg-stagger {
+  animation: reg-rise 0.5s var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 55ms + 140ms);
+}
+
+@keyframes reg-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- 3. Input form ---------- */
+:is(.auth-page--register, .auth-page--login) .auth-field__label {
+  transition: color 0.25s var(--ease), transform 0.25s var(--ease);
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-field__icon {
+  transition: transform 0.25s var(--ease);
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-field:focus-within .auth-field__label {
+  transform: translateX(3px);
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-field:focus-within .auth-field__icon {
+  transform: scale(1.12);
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-field__hint {
+  transition: color 0.25s var(--ease);
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-field:focus-within .auth-field__hint {
+  color: var(--teal-dark);
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-field__input {
+  transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease), background-color 0.25s var(--ease);
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-field__input:hover:not(:focus) {
+  box-shadow: 0 4px 14px -8px rgba(10, 47, 85, 0.35);
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-field__input:focus {
+  border-color: var(--teal);
+  box-shadow:
+    0 0 0 4px rgba(0, 107, 128, 0.16),
+    0 10px 22px -12px rgba(0, 107, 128, 0.55);
+}
+
+/* ---------- 4. Tombol (DAFTAR / MASUK) ---------- */
+:is(.auth-page--register, .auth-page--login) .auth-button {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(100deg, var(--teal) 0%, var(--teal-dark) 50%, var(--teal) 100%);
+  background-size: 200% 100%;
+  background-position: 0% 0;
+  transition:
+    transform 0.2s var(--ease),
+    box-shadow 0.2s var(--ease),
+    filter 0.2s var(--ease),
+    background-position 0.6s var(--ease);
+}
+
+/* Kilau diagonal yang melintas saat hover. */
+:is(.auth-page--register, .auth-page--login) .auth-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.7s var(--ease);
+  pointer-events: none;
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-button:hover {
+  transform: translateY(-2px) scale(1.02);
+  background-position: 100% 0;
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-button:hover::after {
+  transform: translateX(120%);
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-button:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 4px 10px -6px rgba(0, 66, 79, 0.7);
+  transition-duration: 0.08s;
+}
+
+/* ---------- 5. Logo ---------- */
+:is(.auth-page--register, .auth-page--login) .auth-brand__logo {
+  animation:
+    reg-logo-in 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) 0.08s backwards,
+    reg-logo-float 5s ease-in-out 1s infinite alternate;
+}
+
+@keyframes reg-logo-in {
+  from { opacity: 0; transform: scale(0.6) rotate(-14deg); }
+  to   { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+/* Memakai properti "translate" agar tidak bentrok dengan transform hover logo. */
+@keyframes reg-logo-float {
+  from { translate: 0 0; }
+  to   { translate: 0 -4px; }
+}
+
+/* ---------- 6. Flash message ---------- */
+:is(.auth-page--register, .auth-page--login) .auth-flash__item {
+  animation: reg-flash-in 0.45s cubic-bezier(0.34, 1.3, 0.64, 1) 0.25s both;
+}
+
+:is(.auth-page--register, .auth-page--login) .auth-flash__item:nth-child(n+2) {
+  animation-delay: 0.4s;
+}
+
+@keyframes reg-flash-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ---------- Responsif (khusus animasi Register & Login) ---------- */
+@media (max-width: 480px) {
+  :is(.auth-page--register, .auth-page--login) .auth-bg__shape--ring   { width: 76px; height: 76px; }
+  :is(.auth-page--register, .auth-page--login) .auth-bg__shape--square { width: 56px; height: 56px; }
+}
+
+/* ---------- Modal registrasi administrator (Step 4) ----------
+   Hanya ada di DOM bila backend mengizinkan; dibuka oleh trigger keyboard.
+   Memakai token warna, field, dan tombol yang sama dengan form Register. */
+.auth-page.has-admin-gate { overflow: hidden; }
+
+.auth-page .admin-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 47, 85, 0.48);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  transition: opacity 0.22s var(--ease);
+}
+
+.auth-page .admin-gate[hidden] { display: none; }
+.auth-page .admin-gate.is-open { opacity: 1; }
+
+.auth-page .admin-gate__card {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;            /* Firefox: scrollbar tak terlihat, scroll tetap berfungsi */
+  -ms-overflow-style: none;         /* Edge/IE lama */
+  display: grid;
+  gap: 18px;
+  padding: 32px 32px 28px;
+  background: var(--white);
+  border-radius: 22px;
+  box-shadow: 0 1px 2px rgba(10, 47, 85, 0.06), 0 28px 56px -22px rgba(10, 47, 85, 0.45);
+  opacity: 0;
+  transform: translateY(16px) scale(0.98);
+  transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
+}
+
+.auth-page .admin-gate.is-open .admin-gate__card {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.auth-page .admin-gate__card::-webkit-scrollbar { display: none; }   /* Chrome, Safari */
+
+/* ---------- Tombol close ---------- */
+.auth-page .admin-gate__x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--gray);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+
+.auth-page .admin-gate__x svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.auth-page .admin-gate__x:hover { color: var(--navy); background: var(--cyan-light); }
+.auth-page .admin-gate__x:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+.auth-page .admin-gate.is-busy .admin-gate__x { opacity: 0.4; cursor: not-allowed; }
+
+/* ---------- Kepala modal ---------- */
+.auth-page .admin-gate__head {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.auth-page .admin-gate__badge {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+  color: var(--teal);
+  background: var(--cyan-light);
+  border-radius: 50%;
+}
+
+.auth-page .admin-gate__badge svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.auth-page .admin-gate__badge--ok { color: var(--success); background: var(--success-bg); }
+
+.auth-page .admin-gate__title,
+.auth-page .admin-gate__done-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 500;
+  color: var(--navy);
+}
+
+.auth-page .admin-gate__note {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--gray);
+}
+
+/* ---------- Pesan hasil (live region) ---------- */
+.auth-page .admin-gate__alert {
+  padding: 10px 14px;
+  border-radius: var(--radius-input);
+  border-left: 4px solid currentColor;
+  font-size: 0.9rem;
+  font-weight: 500;
+  animation: admin-gate-pop 0.3s var(--ease) both;
+}
+
+.auth-page .admin-gate__alert[hidden] { display: none; }
+.auth-page .admin-gate__alert--danger  { color: var(--danger);  background: var(--danger-bg); }
+.auth-page .admin-gate__alert--warning { color: var(--warning); background: var(--warning-bg); }
+
+@keyframes admin-gate-pop {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- Form ---------- */
+.auth-page .admin-gate__form { gap: 16px; }
+.auth-page .admin-gate__form[hidden] { display: none; }
+
+.auth-page .auth-field__error {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--danger);
+}
+
+.auth-page .auth-field__error[hidden] { display: none; }
+
+.auth-page .admin-gate .auth-field__input[aria-invalid="true"] { border-color: var(--danger); }
+
+.auth-page .admin-gate .auth-field__input[aria-invalid="true"]:focus {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 4px rgba(180, 35, 54, 0.16);
+}
+
+.auth-page .admin-gate .auth-field__input[readonly] { background: #f3f8fa; }
+
+/* ---------- Tampilkan / sembunyikan password ---------- */
+.auth-page .auth-field__control { position: relative; }
+.auth-page .auth-field__input--toggle { padding-right: 48px; }
+
+.auth-page .admin-gate__toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--gray);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: color 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+
+.auth-page .admin-gate__toggle:hover { color: var(--navy); background: var(--cyan-light); }
+.auth-page .admin-gate__toggle:focus-visible { outline: 3px solid var(--navy); outline-offset: 1px; }
+
+.auth-page .admin-gate__eye {
+  grid-area: 1 / 1;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Mata terbuka = password tersembunyi (klik untuk menampilkan); mata dicoret = sedang terlihat. */
+.auth-page .admin-gate__eye--off { display: none; }
+.auth-page .admin-gate__toggle.is-visible .admin-gate__eye--on { display: none; }
+.auth-page .admin-gate__toggle.is-visible .admin-gate__eye--off { display: block; }
+
+/* ---------- Tombol kirim & loading ---------- */
+.auth-page .admin-gate__submit,
+.auth-page .admin-gate__login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.auth-page .admin-gate__spinner {
+  display: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: var(--white);
+  border-radius: 50%;
+  animation: admin-gate-spin 0.7s linear infinite;
+}
+
+.auth-page .admin-gate__submit.is-loading .admin-gate__spinner { display: inline-block; }
+
+.auth-page .admin-gate__submit[aria-disabled="true"] {
+  cursor: progress;
+  filter: saturate(0.75) brightness(0.98);
+  transform: none;
+  pointer-events: none;
+}
+
+@keyframes admin-gate-spin { to { transform: rotate(360deg); } }
+
+/* ---------- Tampilan sukses ---------- */
+.auth-page .admin-gate__done {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.auth-page .admin-gate__done[hidden] { display: none; }
+.auth-page .admin-gate__login { margin-top: 12px; }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 480px) {
+  .auth-page .admin-gate { padding: 12px; }
+  .auth-page .admin-gate__card { gap: 16px; padding: 28px 20px 22px; border-radius: 20px; }
+  .auth-page .admin-gate__title { font-size: 1.2rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .auth-page *,
   .auth-page *::before,

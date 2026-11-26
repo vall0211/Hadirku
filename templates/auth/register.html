@@ -3,18 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Daftar - HadirKu</title>
+  <title>HadirKu</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/hadirku-icon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
 </head>
-<body class="auth-page">
+<body class="auth-page auth-page--register">
+  {#- Latar animasi (dekoratif). Gaya ada di auth.css, hanya berlaku pada .auth-page--register. -#}
+  <div class="auth-bg" aria-hidden="true">
+    <span class="auth-bg__blob auth-bg__blob--1"></span>
+    <span class="auth-bg__blob auth-bg__blob--2"></span>
+    <span class="auth-bg__blob auth-bg__blob--3"></span>
+    <span class="auth-bg__shape auth-bg__shape--ring"></span>
+    <span class="auth-bg__shape auth-bg__shape--square"></span>
+  </div>
+
   <main class="auth-panel">
     <a class="auth-brand" href="{{ url_for('login') }}" aria-label="HadirKu">
       <img class="auth-brand__logo" src="{{ url_for('static', filename='images/hadirku-icon.svg') }}" alt="" width="56" height="56">
-      <span class="auth-brand__name">HadirKu</span>
+      <span class="auth-brand__name reg-stagger" style="--i:1">HadirKu</span>
     </a>
 
-    <h1 class="auth-title">Selamat Datang</h1>
+    <h1 class="auth-title reg-stagger" style="--i:2">Mari mulai prologmu</h1>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
@@ -27,7 +36,7 @@
     {% endwith %}
 
     <form class="auth-form" method="POST" action="{{ url_for('register') }}">
-      <div class="auth-field">
+      <div class="auth-field reg-stagger" style="--i:3">
         <label class="auth-field__label" for="full_name">
           <svg class="auth-field__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
           Nama Lengkap
@@ -36,7 +45,7 @@
                placeholder="Masukkan Nama Lengkap" autocomplete="name" required autofocus>
       </div>
 
-      <div class="auth-field">
+      <div class="auth-field reg-stagger" style="--i:4">
         <label class="auth-field__label" for="username">
           <svg class="auth-field__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
           Username
@@ -46,7 +55,7 @@
                autocapitalize="none" spellcheck="false" required>
       </div>
 
-      <div class="auth-field">
+      <div class="auth-field reg-stagger" style="--i:5">
         <label class="auth-field__label" for="password">
           <svg class="auth-field__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
           Password
@@ -57,12 +66,505 @@
         <p class="auth-field__hint" id="password-hint">Password minimal 8 karakter.</p>
       </div>
 
-      <button class="auth-button" type="submit">DAFTAR</button>
+      <button class="auth-button reg-stagger" style="--i:6" type="submit">REGISTER</button>
     </form>
 
-    <p class="auth-switch">Sudah punya akun? <a href="{{ url_for('login') }}">Masuk di sini</a></p>
+    <p class="auth-switch reg-stagger" style="--i:7">Sudah punya akun? <a href="{{ url_for('login') }}">Masuk di sini</a></p>
 
-    <p class="auth-footer">&copy; {{ today.year }} Hadir<span class="auth-footer__accent">Ku</span></p>
+    <p class="auth-footer reg-stagger" style="--i:8">&copy; {{ today.year }} Hadir<span class="auth-footer__accent">Ku</span></p>
   </main>
+
+  {#- Registrasi administrator (Step 4). Dirender HANYA bila backend menyatakan bootstrap terbuka
+      (token dikonfigurasi dan belum ada admin). Bila tertutup, markup dan skrip di bawah tidak
+      ada sama sekali. Modal hanya dibuka oleh trigger keyboard Step 3. Form ini tidak mengirim
+      role/status/email; role 'admin' ditetapkan server pada POST /register/admin (Step 2). -#}
+  {% if admin_bootstrap_open() %}
+  <div class="admin-gate" data-admin-gate hidden role="dialog" aria-modal="true"
+       aria-labelledby="admin-gate-title" aria-describedby="admin-gate-desc">
+    <div class="admin-gate__card">
+      <button class="admin-gate__x" type="button" data-admin-gate-close aria-label="Tutup">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+
+      <header class="admin-gate__head">
+        <span class="admin-gate__badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.4-2.9 8.2-7 9.5-4.1-1.3-7-5.1-7-9.5V6l7-3z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>
+        </span>
+        <h2 class="admin-gate__title" id="admin-gate-title">Registrasi Administrator</h2>
+        <p class="admin-gate__note" id="admin-gate-desc">Buat akun administrator pertama. Diperlukan token bootstrap dari pengelola server.</p>
+      </header>
+
+      <div class="admin-gate__alert" data-admin-gate-alert aria-live="polite" aria-atomic="true" hidden></div>
+
+      <form class="auth-form admin-gate__form" data-admin-gate-form method="POST"
+            action="{{ url_for('register_admin') }}" data-register-path="{{ url_for('register') }}"
+            autocomplete="off" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ bootstrap_csrf_token() }}">
+
+        <div class="auth-field">
+          <label class="auth-field__label" for="admin-full-name">
+            <svg class="auth-field__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+            Nama Lengkap
+          </label>
+          <input class="auth-field__input" type="text" id="admin-full-name" name="full_name"
+                 placeholder="Masukkan Nama Lengkap" autocomplete="off" maxlength="100" required
+                 aria-describedby="admin-full-name-error" data-admin-gate-focus>
+          <p class="auth-field__error" id="admin-full-name-error" hidden></p>
+        </div>
+
+        <div class="auth-field">
+          <label class="auth-field__label" for="admin-username">
+            <svg class="auth-field__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+            Username
+          </label>
+          <input class="auth-field__input" type="text" id="admin-username" name="username"
+                 placeholder="Masukkan Username" autocomplete="off" autocapitalize="none"
+                 spellcheck="false" maxlength="50" required
+                 aria-describedby="admin-username-hint admin-username-error">
+          <p class="auth-field__hint" id="admin-username-hint">3-50 karakter: huruf, angka, titik, garis bawah, atau strip.</p>
+          <p class="auth-field__error" id="admin-username-error" hidden></p>
+        </div>
+
+        <div class="auth-field">
+          <label class="auth-field__label" for="admin-password">
+            <svg class="auth-field__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            Password
+          </label>
+          <div class="auth-field__control">
+            <input class="auth-field__input auth-field__input--toggle" type="password" id="admin-password" name="password"
+                   placeholder="Masukkan Password" autocomplete="new-password" required
+                   aria-describedby="admin-password-hint admin-password-error">
+            <button class="admin-gate__toggle" type="button" data-admin-gate-toggle aria-controls="admin-password" aria-pressed="false" aria-label="Tampilkan password"><svg class="admin-gate__eye admin-gate__eye--on" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="admin-gate__eye admin-gate__eye--off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.5 6.6C3.6 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
+          </div>
+          <p class="auth-field__hint" id="admin-password-hint">Password minimal 12 karakter.</p>
+          <p class="auth-field__error" id="admin-password-error" hidden></p>
+        </div>
+
+        <div class="auth-field">
+          <label class="auth-field__label" for="admin-password-confirm">
+            <svg class="auth-field__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+            Konfirmasi Password
+          </label>
+          <div class="auth-field__control">
+            <input class="auth-field__input auth-field__input--toggle" type="password" id="admin-password-confirm" name="password_confirm"
+                   placeholder="Ulangi Password" autocomplete="new-password" required
+                   aria-describedby="admin-password-confirm-error">
+            <button class="admin-gate__toggle" type="button" data-admin-gate-toggle aria-controls="admin-password-confirm" aria-pressed="false" aria-label="Tampilkan password"><svg class="admin-gate__eye admin-gate__eye--on" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="admin-gate__eye admin-gate__eye--off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.5 6.6C3.6 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
+          </div>
+          <p class="auth-field__error" id="admin-password-confirm-error" hidden></p>
+        </div>
+
+        <div class="auth-field">
+          <label class="auth-field__label" for="admin-bootstrap-token">
+            <svg class="auth-field__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg>
+            Token Bootstrap
+          </label>
+          <input class="auth-field__input" type="password" id="admin-bootstrap-token" name="bootstrap_token"
+                 placeholder="Tempel Token Bootstrap" autocomplete="off" autocapitalize="none"
+                 spellcheck="false" required
+                 aria-describedby="admin-bootstrap-token-hint admin-bootstrap-token-error">
+          <p class="auth-field__hint" id="admin-bootstrap-token-hint">Token diberikan oleh pengelola server dan tidak disimpan di browser.</p>
+          <p class="auth-field__error" id="admin-bootstrap-token-error" hidden></p>
+        </div>
+
+        <button class="auth-button admin-gate__submit" type="submit" data-admin-gate-submit>
+          <span class="admin-gate__spinner" aria-hidden="true"></span>
+          <span data-admin-gate-submit-label>REGISTER ADMIN ACCOUNT</span>
+        </button>
+      </form>
+
+      <div class="admin-gate__done" data-admin-gate-done hidden>
+        <span class="admin-gate__badge admin-gate__badge--ok" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </span>
+        <h3 class="admin-gate__done-title">Akun administrator dibuat</h3>
+        <p class="admin-gate__note" data-admin-gate-done-text></p>
+        <a class="auth-button admin-gate__login" href="{{ url_for('login') }}" data-admin-gate-login>MASUK KE LOGIN</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* Trigger tersembunyi mode registrasi administrator (Step 3, tidak diubah).
+       Kombinasi: tahan Alt (Option di Mac), lalu tekan C dan A bersamaan.
+       Trigger hanya MEMBUKA modal; bukan bukti otorisasi. Pengiriman form di bawah memakai
+       POST /register/admin dan backend memverifikasi sendiri setiap pembuatan admin. */
+
+    var BATAS_KOMBINASI_MS = 2000;   /* jarak maksimum antara penekanan C dan A */
+    var DURASI_TUTUP_MS = 220;       /* selaras dengan transisi CSS .admin-gate */
+    var TIMEOUT_REQUEST_MS = 20000;
+
+    /* Batas yang sama dengan validate_admin_registration() di app.py. Hanya untuk UX:
+       backend tetap memvalidasi ulang semuanya. */
+    var NAMA_MAKS = 100;
+    var USERNAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{2,49}$/;
+    var PASSWORD_MIN = 12;
+    var PASSWORD_MAKS_BYTE = 72;
+    var TOKEN_MAKS = 512;
+    var PESAN_UMUM = 'Registrasi administrator tidak dapat diproses.';
+
+    var gate = document.querySelector('[data-admin-gate]');
+    if (!gate || window.__hadirkuAdminGate) return;   /* cegah listener ganda */
+    window.__hadirkuAdminGate = true;
+
+    var form = gate.querySelector('[data-admin-gate-form]');
+    var kotakAlert = gate.querySelector('[data-admin-gate-alert]');
+    var panelSelesai = gate.querySelector('[data-admin-gate-done]');
+    var teksSelesai = gate.querySelector('[data-admin-gate-done-text]');
+    var tautanLogin = gate.querySelector('[data-admin-gate-login]');
+    var tombolKirim = gate.querySelector('[data-admin-gate-submit]');
+    var labelKirim = gate.querySelector('[data-admin-gate-submit-label]');
+    var labelAwal = labelKirim ? labelKirim.textContent : '';
+
+    var tertekan = {};        /* kode tombol (C/A) yang sedang ditahan bersama Alt -> waktu */
+    var terbuka = false;
+    var pembuka = null;       /* elemen yang fokus sebelum modal dibuka */
+    var tahanAltUp = false;   /* redam keyup Alt setelah kombinasi (cegah menu browser) */
+    var terpasang = false;
+    var mengirim = false;     /* true selama request berjalan: cegah kirim ganda dan penutupan */
+    var selesai = false;      /* true setelah backend mengonfirmasi akun dibuat */
+    var mulaiDiOverlay = false;
+    var timerTutup = null;
+
+    function modifierSah(e) {
+      /* Alt saja. Ctrl+Alt (= AltGr di banyak layout), Meta, dan Shift tidak dihitung,
+         sehingga Ctrl+C, Ctrl+A, dan pengetikan huruf biasa tidak pernah memicu. */
+      return e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
+    }
+
+    function gerakDikurangi() {
+      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    function fokusable() {
+      return Array.prototype.slice.call(
+        gate.querySelectorAll('a[href], button:not([disabled]), input:not([type="hidden"]), select, textarea')
+      ).filter(function (el) { return !el.closest('[hidden]'); });
+    }
+
+    function fokusKe(el) {
+      if (!el) return;
+      try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+    }
+
+    /* ---------- Tampilkan / sembunyikan password (hanya tampilan; nilai tidak berubah) ---------- */
+    function aturLihat(tombol, lihat) {
+      var input = document.getElementById(tombol.getAttribute('aria-controls'));
+      if (!input) return;
+      input.type = lihat ? 'text' : 'password';
+      tombol.setAttribute('aria-pressed', lihat ? 'true' : 'false');
+      tombol.setAttribute('aria-label', lihat ? 'Sembunyikan password' : 'Tampilkan password');
+      tombol.classList.toggle('is-visible', lihat);
+    }
+
+    function sembunyikanSemua() {
+      Array.prototype.forEach.call(gate.querySelectorAll('[data-admin-gate-toggle]'), function (t) { aturLihat(t, false); });
+    }
+
+    /* ---------- Tampilan pesan & kesalahan ---------- */
+    function tampilkanAlert(jenis, pesan) {
+      if (!kotakAlert) return;
+      if (!pesan) { kotakAlert.hidden = true; kotakAlert.textContent = ''; return; }
+      kotakAlert.className = 'admin-gate__alert admin-gate__alert--' + jenis;
+      kotakAlert.textContent = pesan;   /* textContent: pesan server tidak pernah dirender sebagai HTML */
+      kotakAlert.hidden = true;         /* hidden -> tampil kembali agar animasi masuk berulang */
+      void kotakAlert.offsetWidth;
+      kotakAlert.hidden = false;
+    }
+
+    function galatField(input, pesan) {
+      var el = document.getElementById(input.id + '-error');
+      if (pesan) {
+        input.setAttribute('aria-invalid', 'true');
+        if (el) { el.textContent = pesan; el.hidden = false; }
+      } else {
+        input.removeAttribute('aria-invalid');
+        if (el) { el.textContent = ''; el.hidden = true; }
+      }
+    }
+
+    function bersihkanGalat() {
+      Array.prototype.forEach.call(form.querySelectorAll('input'), function (i) { galatField(i, ''); });
+    }
+
+    /* ---------- Validasi frontend (UX saja; backend memvalidasi ulang) ---------- */
+    function hitungByte(s) {
+      if (window.TextEncoder) return new TextEncoder().encode(s).length;
+      return unescape(encodeURIComponent(s)).length;
+    }
+
+    function validasi() {
+      var f = form.elements;
+      var nama = f.full_name.value.split(/\s+/).join(' ').trim();
+      var username = f.username.value.trim();
+      var pw = f.password.value;
+      var konfirmasi = f.password_confirm.value;
+      var token = f.bootstrap_token.value;
+      var pertama = null;
+
+      function tandai(input, pesan) {
+        galatField(input, pesan);
+        if (pesan && !pertama) pertama = input;
+      }
+
+      tandai(f.full_name, !nama ? 'Nama lengkap wajib diisi.'
+        : (nama.length > NAMA_MAKS ? 'Nama lengkap maksimal ' + NAMA_MAKS + ' karakter.' : ''));
+
+      tandai(f.username, !USERNAME_RE.test(username)
+        ? 'Username 3-50 karakter; hanya huruf, angka, titik, garis bawah, atau strip; diawali huruf atau angka.' : '');
+
+      var pesanPw = '';
+      if (Array.from(pw).length < PASSWORD_MIN) pesanPw = 'Password minimal ' + PASSWORD_MIN + ' karakter.';
+      else if (hitungByte(pw) > PASSWORD_MAKS_BYTE) pesanPw = 'Password terlalu panjang (maksimal 72 byte).';
+      else if (!pw.trim()) pesanPw = 'Password tidak boleh hanya berisi spasi.';
+      else if (pw.toLowerCase() === username.toLowerCase()) pesanPw = 'Password tidak boleh sama dengan username.';
+      tandai(f.password, pesanPw);
+
+      tandai(f.password_confirm, pw !== konfirmasi ? 'Konfirmasi password tidak sama.' : '');
+
+      tandai(f.bootstrap_token, !token ? 'Token bootstrap wajib diisi.'
+        : (token.length > TOKEN_MAKS ? 'Token bootstrap terlalu panjang.' : ''));
+
+      return pertama;
+    }
+
+    /* ---------- Buka / tutup dengan animasi ---------- */
+    function buka() {
+      if (terbuka || selesai) return;
+      terbuka = true;
+      tertekan = {};
+      pembuka = document.activeElement;
+      clearTimeout(timerTutup);
+      gate.hidden = false;
+      document.body.classList.add('has-admin-gate');
+      void gate.offsetWidth;                 /* paksa reflow agar transisi masuk berjalan */
+      gate.classList.add('is-open');
+      fokusKe(gate.querySelector('[data-admin-gate-focus]') || fokusable()[0]);
+      gate.dispatchEvent(new CustomEvent('hadirku:admin-gate-open', { bubbles: true }));
+    }
+
+    function selesaiTutup() {
+      gate.hidden = true;
+      document.body.classList.remove('has-admin-gate');
+      if (pembuka && typeof pembuka.focus === 'function' && pembuka !== document.body) fokusKe(pembuka);
+      gate.dispatchEvent(new CustomEvent('hadirku:admin-gate-close', { bubbles: true }));
+    }
+
+    function kosongkanRahasia() {
+      /* Password dan token tidak dibiarkan tertinggal di DOM setelah modal ditutup.
+         Nama dan username dipertahankan agar tidak perlu diketik ulang bila dibuka lagi. */
+      ['password', 'password_confirm', 'bootstrap_token'].forEach(function (n) {
+        if (form.elements[n]) form.elements[n].value = '';
+      });
+    }
+
+    function tutup() {
+      if (!terbuka || mengirim) return;      /* tidak boleh ditutup saat request berjalan */
+      terbuka = false;
+      tertekan = {};
+      kosongkanRahasia();
+      sembunyikanSemua();
+      bersihkanGalat();
+      tampilkanAlert('', '');
+      gate.classList.remove('is-open');
+      clearTimeout(timerTutup);
+      timerTutup = setTimeout(selesaiTutup, gerakDikurangi() ? 0 : DURASI_TUTUP_MS);
+    }
+
+    /* ---------- Status pengiriman ---------- */
+    function aturMengirim(nilai) {
+      mengirim = nilai;
+      gate.classList.toggle('is-busy', nilai);
+      form.setAttribute('aria-busy', nilai ? 'true' : 'false');
+      tombolKirim.setAttribute('aria-disabled', nilai ? 'true' : 'false');
+      tombolKirim.classList.toggle('is-loading', nilai);
+      if (labelKirim) labelKirim.textContent = nilai ? 'MEMPROSES...' : labelAwal;
+      Array.prototype.forEach.call(form.querySelectorAll('input:not([type="hidden"])'), function (i) {
+        i.readOnly = nilai;   /* readOnly (bukan disabled) agar fokus keyboard tidak hilang */
+      });
+    }
+
+    function tampilkanSukses(pesan) {
+      selesai = true;
+      form.reset();
+      sembunyikanSemua();
+      bersihkanGalat();
+      tampilkanAlert('', '');
+      form.hidden = true;
+      teksSelesai.textContent = pesan;
+      panelSelesai.hidden = false;
+      fokusKe(tautanLogin);   /* tidak ada login otomatis: pengguna masuk lewat halaman login */
+      gate.dispatchEvent(new CustomEvent('hadirku:admin-gate-success', { bubbles: true }));
+    }
+
+    function pesanDariHalaman(doc, kelas) {
+      var item = doc.querySelector('.auth-flash__item--' + kelas);
+      var teks = item ? (item.textContent || '').trim() : '';
+      return teks || '';
+    }
+
+    /* Backend (Step 2) selalu menjawab dengan redirect 303 + flash message, bukan JSON:
+         - sukses -> redirect ke halaman login (bukan /register)
+         - gagal  -> redirect kembali ke /register dengan flash danger/warning.
+       fetch mengikuti redirect itu; hasilnya dibaca dari URL akhir dan flash pada HTML. */
+    function proses(res, html) {
+      var pathRegister = new URL(form.getAttribute('data-register-path'), window.location.href).pathname;
+      var pathAkhir = new URL(res.url || window.location.href, window.location.href).pathname;
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+
+      if (res.ok && res.redirected && pathAkhir !== pathRegister) {
+        tampilkanSukses(pesanDariHalaman(doc, 'success') || 'Akun administrator berhasil dibuat. Silakan masuk melalui halaman login.');
+        return;
+      }
+
+      /* Token CSRF pada halaman hasil adalah token sesi saat ini: sinkronkan agar percobaan
+         berikutnya tidak gagal hanya karena token form sudah usang. */
+      var csrfBaru = doc.querySelector('[data-admin-gate-form] input[name="csrf_token"]');
+      if (csrfBaru && csrfBaru.value) form.elements.csrf_token.value = csrfBaru.value;
+
+      if (!res.ok) {
+        tampilkanAlert('danger', 'Server tidak dapat memproses permintaan saat ini. Coba lagi beberapa saat lagi.');
+        return;
+      }
+      var pesan = pesanDariHalaman(doc, 'danger') || pesanDariHalaman(doc, 'warning');
+      tampilkanAlert(pesanDariHalaman(doc, 'danger') ? 'danger' : 'warning', pesan || PESAN_UMUM);
+    }
+
+    function kirim() {
+      aturMengirim(true);
+      tampilkanAlert('', '');
+
+      var kontrol = window.AbortController ? new AbortController() : null;
+      var pewaktu = setTimeout(function () { if (kontrol) kontrol.abort(); }, TIMEOUT_REQUEST_MS);
+
+      function akhir() { clearTimeout(pewaktu); aturMengirim(false); }
+
+      fetch(form.action, {
+        method: 'POST',
+        body: new URLSearchParams(new FormData(form)),
+        credentials: 'same-origin',
+        redirect: 'follow',
+        cache: 'no-store',
+        headers: { 'Accept': 'text/html' },
+        signal: kontrol ? kontrol.signal : undefined
+      }).then(function (res) {
+        return res.text().then(function (html) { return { res: res, html: html }; });
+      }).then(function (hasil) {
+        akhir();
+        proses(hasil.res, hasil.html);
+      }, function () {
+        akhir();
+        tampilkanAlert('danger', 'Tidak dapat menghubungi server. Periksa koneksi Anda lalu coba lagi.');
+      });
+    }
+
+    function saatSubmit(e) {
+      e.preventDefault();
+      if (mengirim || selesai) return;
+      tampilkanAlert('', '');
+      var tidakSah = validasi();
+      if (tidakSah) { fokusKe(tidakSah); return; }
+      if (!(window.fetch && window.URLSearchParams && window.DOMParser && window.FormData)) {
+        form.submit();   /* browser lama: kirim form biasa; backend tetap yang memutuskan */
+        return;
+      }
+      kirim();
+    }
+
+    /* ---------- Papan ketik ---------- */
+    function saatTombolDitekan(e) {
+      if (e.isComposing) return;
+
+      if (terbuka) {
+        if (e.key === 'Escape') { e.preventDefault(); tutup(); return; }
+        if (e.key !== 'Tab') return;
+        var f = fokusable();
+        if (!f.length) { e.preventDefault(); return; }
+        var awal = f[0], akhir = f[f.length - 1];
+        if (!gate.contains(document.activeElement)) { e.preventDefault(); fokusKe(awal); }
+        else if (e.shiftKey && document.activeElement === awal) { e.preventDefault(); fokusKe(akhir); }
+        else if (!e.shiftKey && document.activeElement === akhir) { e.preventDefault(); fokusKe(awal); }
+        return;
+      }
+
+      if (selesai) return;   /* akun sudah dibuat: trigger tidak membuka apa pun lagi */
+
+      /* event.code dipakai (bukan event.key) agar tidak bergantung pada layout atau karakter
+         Option+huruf di Mac. Pengetikan tanpa Alt tidak disentuh sama sekali. */
+      var kode = e.code;
+      if (kode !== 'KeyC' && kode !== 'KeyA') return;
+      if (!modifierSah(e)) return;
+
+      e.preventDefault();   /* cegah karakter Alt+C / Alt+A (mis. Option+C di Mac) masuk ke field */
+      if (e.repeat) return;
+
+      var sekarang = Date.now();
+      tertekan[kode] = sekarang;
+      var lain = kode === 'KeyC' ? 'KeyA' : 'KeyC';
+      if (tertekan[lain] && sekarang - tertekan[lain] <= BATAS_KOMBINASI_MS) {
+        tahanAltUp = true;
+        buka();
+      }
+    }
+
+    function saatTombolDilepas(e) {
+      if (e.code === 'KeyC' || e.code === 'KeyA') delete tertekan[e.code];
+      if (e.key === 'Alt' || e.code === 'AltLeft' || e.code === 'AltRight') {
+        tertekan = {};
+        if (tahanAltUp) { tahanAltUp = false; e.preventDefault(); }
+      }
+    }
+
+    function reset() { tertekan = {}; tahanAltUp = false; }
+    function saatVisibilitasBerubah() { if (document.hidden) reset(); }
+
+    function pasang() {
+      if (terpasang) return;
+      terpasang = true;
+      document.addEventListener('keydown', saatTombolDitekan);
+      document.addEventListener('keyup', saatTombolDilepas);
+      document.addEventListener('visibilitychange', saatVisibilitasBerubah);
+      window.addEventListener('blur', reset);
+    }
+
+    function lepas() {
+      if (!terpasang) return;
+      terpasang = false;
+      document.removeEventListener('keydown', saatTombolDitekan);
+      document.removeEventListener('keyup', saatTombolDilepas);
+      document.removeEventListener('visibilitychange', saatVisibilitasBerubah);
+      window.removeEventListener('blur', reset);
+      reset();
+    }
+
+    /* Overlay hanya menutup bila tekan DAN lepas terjadi di overlay (seret teks dari input
+       ke luar kartu tidak menutup modal). Tombol close tetap bekerja; keduanya diblokir
+       oleh tutup() selama request berjalan. */
+    gate.addEventListener('mousedown', function (e) { mulaiDiOverlay = (e.target === gate); });
+    gate.addEventListener('click', function (e) {
+      if ((e.target === gate && mulaiDiOverlay) || e.target.closest('[data-admin-gate-close]')) tutup();
+      mulaiDiOverlay = false;
+    });
+
+    form.addEventListener('submit', saatSubmit);
+    form.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-admin-gate-toggle]');
+      if (t) aturLihat(t, t.getAttribute('aria-pressed') !== 'true');
+    });
+    form.addEventListener('input', function (e) {
+      if (e.target && e.target.id) galatField(e.target, '');   /* koreksi menghapus galat field itu */
+    });
+
+    /* Siklus hidup halaman: bersihkan saat meninggalkan halaman; pasang lagi jika dipulihkan dari bfcache. */
+    window.addEventListener('pagehide', lepas);
+    window.addEventListener('pageshow', function (e) { if (e.persisted) pasang(); });
+
+    pasang();
+  })();
+  </script>
+  {% endif %}
 </body>
 </html>

@@ -3,18 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Masuk - HadirKu</title>
+  <title>HadirKu</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/hadirku-icon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
 </head>
-<body class="auth-page">
+<body class="auth-page auth-page--login">
+  <div class="auth-bg" aria-hidden="true">
+    <span class="auth-bg__blob auth-bg__blob--1"></span>
+    <span class="auth-bg__blob auth-bg__blob--2"></span>
+    <span class="auth-bg__blob auth-bg__blob--3"></span>
+    <span class="auth-bg__shape auth-bg__shape--ring"></span>
+    <span class="auth-bg__shape auth-bg__shape--square"></span>
+  </div>
+
   <main class="auth-panel">
     <a class="auth-brand" href="{{ url_for('login') }}" aria-label="HadirKu">
       <img class="auth-brand__logo" src="{{ url_for('static', filename='images/hadirku-icon.svg') }}" alt="" width="56" height="56">
       <span class="auth-brand__name">HadirKu</span>
     </a>
 
-    <h1 class="auth-title">Selamat Datang</h1>
+    <h1 class="auth-title reg-stagger" style="--i:0">Kisahmu belum selesai, masuk lagi</h1>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
@@ -27,7 +35,7 @@
     {% endwith %}
 
     <form class="auth-form" method="POST" action="{{ url_for('login') }}">
-      <div class="auth-field">
+      <div class="auth-field reg-stagger" style="--i:1">
         <label class="auth-field__label" for="username">
           <svg class="auth-field__icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
           Username
@@ -37,7 +45,7 @@
                autocapitalize="none" spellcheck="false" required autofocus>
       </div>
 
-      <div class="auth-field">
+      <div class="auth-field reg-stagger" style="--i:2">
         <label class="auth-field__label" for="password">
           <svg class="auth-field__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
           Password
@@ -46,12 +54,12 @@
                placeholder="Masukkan Password" autocomplete="current-password" required>
       </div>
 
-      <button class="auth-button" type="submit">MASUK</button>
+      <button class="auth-button reg-stagger" style="--i:3" type="submit">LOGIN</button>
     </form>
 
-    <p class="auth-switch">Belum punya akun? <a href="{{ url_for('register') }}">Daftar di sini</a></p>
+    <p class="auth-switch reg-stagger" style="--i:4">Belum punya akun? <a href="{{ url_for('register') }}">Daftar di sini</a></p>
 
-    <p class="auth-footer">&copy; {{ today.year }} Hadir<span class="auth-footer__accent">Ku</span></p>
+    <p class="auth-footer reg-stagger" style="--i:5">&copy; {{ today.year }} Hadir<span class="auth-footer__accent">Ku</span></p>
   </main>
 </body>
 </html>

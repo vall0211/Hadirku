@@ -2,16 +2,91 @@
 {% block title %}Kelola Peserta{% endblock %}
 {% block page_label %}Kelola Peserta{% endblock %}
 
-{% block content %}
-{% set jumlah_aktif = participants | selectattr('status', 'equalto', 'active') | list | length %}
+{% block head %}
+<style>
+  /* Pagination Kelola Peserta (kelas diawali "pager" agar tidak bentrok dengan admin.css). */
+  .admin-page .pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    padding: 12px 16px;
+    background: #c5cad2;
+    border-top: 1px solid var(--border-strong, #aab6c2);
+  }
+  .admin-page .pager__info {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #2a4a66;
+  }
+  .admin-page .pager__list {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .admin-page .pager__link,
+  .admin-page .pager__gap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 38px;
+    height: 38px;
+    padding: 0 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    color: #103b5b;
+    background: #ffffff;
+    border: 1px solid var(--border-strong, #aab6c2);
+    border-radius: 8px;
+  }
+  .admin-page a.pager__link:hover { background: #e9eef3; }
+  .admin-page a.pager__link:focus-visible {
+    outline: 3px solid #4cc3b8;
+    outline-offset: 2px;
+  }
+  .admin-page .pager__link.is-current {
+    color: #ffffff;
+    background: var(--teal-active, #07806f);
+    border-color: var(--teal-dark, #006b68);
+    cursor: default;
+  }
+  .admin-page .pager__link.is-disabled {
+    color: #8a97a4;
+    background: #eef1f4;
+    cursor: not-allowed;
+  }
+  .admin-page .pager__gap {
+    min-width: 24px;
+    padding: 0;
+    color: #2a4a66;
+    background: transparent;
+    border-color: transparent;
+  }
+  @media (max-width: 560px) {
+    .admin-page .pager { justify-content: center; }
+    .admin-page .pager__info { width: 100%; text-align: center; }
+    .admin-page .pager__link--nav span { display: none; }
+  }
+</style>
+{% endblock %}
 
+{% block content %}
 <div class="page-head">
   <div>
     <h1 class="page-title">Kelola Peserta</h1>
     <p class="page-subtitle">Kelola informasi dan status akun peserta magang.</p>
   </div>
-  {% if participants %}
-    <p class="page-meta">{{ participants | length }} peserta, {{ jumlah_aktif }} aktif</p>
+  {% if total_participants %}
+    <p class="page-meta">{{ total_participants }} peserta, {{ active_participants }} aktif</p>
   {% endif %}
 </div>
 
@@ -31,7 +106,7 @@
         <tbody>
           {% for p in participants %}
             <tr>
-              <td class="col-no">{{ loop.index }}</td>
+              <td class="col-no">{{ pagination.offset + loop.index }}</td>
               <td class="col-left cell-strong">{{ p.full_name }}</td>
               <td class="col-left cell-strong">{{ p.username }}</td>
               <td>
@@ -63,6 +138,49 @@
         </tbody>
       </table>
     </div>
+
+    {% if pagination.total_pages > 1 %}
+      <nav class="pager" aria-label="Navigasi halaman daftar peserta">
+        <p class="pager__info">Menampilkan {{ pagination.first_item }}&ndash;{{ pagination.last_item }} dari {{ pagination.total }} peserta</p>
+        <ul class="pager__list">
+          <li>
+            {% if pagination.has_prev %}
+              <a class="pager__link pager__link--nav" href="{{ url_for('admin_participants', page=pagination.prev_page) }}" rel="prev" aria-label="Halaman sebelumnya">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i><span>Sebelumnya</span>
+              </a>
+            {% else %}
+              <span class="pager__link pager__link--nav is-disabled" aria-disabled="true" aria-label="Halaman sebelumnya (tidak tersedia)">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i><span>Sebelumnya</span>
+              </span>
+            {% endif %}
+          </li>
+
+          {% for number in pagination.pages %}
+            <li>
+              {% if number is none %}
+                <span class="pager__gap" aria-hidden="true">&hellip;</span>
+              {% elif number == pagination.page %}
+                <span class="pager__link is-current" aria-current="page" aria-label="Halaman {{ number }}, halaman saat ini">{{ number }}</span>
+              {% else %}
+                <a class="pager__link" href="{{ url_for('admin_participants', page=number) }}" aria-label="Ke halaman {{ number }}">{{ number }}</a>
+              {% endif %}
+            </li>
+          {% endfor %}
+
+          <li>
+            {% if pagination.has_next %}
+              <a class="pager__link pager__link--nav" href="{{ url_for('admin_participants', page=pagination.next_page) }}" rel="next" aria-label="Halaman selanjutnya">
+                <span>Selanjutnya</span><i class="bi bi-chevron-right" aria-hidden="true"></i>
+              </a>
+            {% else %}
+              <span class="pager__link pager__link--nav is-disabled" aria-disabled="true" aria-label="Halaman selanjutnya (tidak tersedia)">
+                <span>Selanjutnya</span><i class="bi bi-chevron-right" aria-hidden="true"></i>
+              </span>
+            {% endif %}
+          </li>
+        </ul>
+      </nav>
+    {% endif %}
   </section>
 {% else %}
   <section class="table-card">

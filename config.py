@@ -26,6 +26,16 @@ _PLACEHOLDER_SECRETS = {
 
 _MIN_SECRET_LENGTH = 16
 
+# Token bootstrap administrator (opsional). Lebih panjang dari SECRET_KEY
+# karena token ini diketik/ditempel manusia dan menjadi satu-satunya
+# rahasia yang melindungi pembuatan admin pertama dari halaman web.
+_PLACEHOLDER_BOOTSTRAP_TOKENS = {
+    "ganti-dengan-token-bootstrap-acak",
+    "isi_token_bootstrap",
+}
+
+_MIN_BOOTSTRAP_TOKEN_LENGTH = 32
+
 
 # =====================================================
 # CUSTOM CONFIGURATION ERROR
@@ -51,6 +61,10 @@ class Config:
 
     # SECRET KEY
     SECRET_KEY = _env("SECRET_KEY") or None
+
+    # TOKEN BOOTSTRAP ADMINISTRATOR
+    # Kosong/tidak diisi = registrasi administrator dari halaman web NONAKTIF.
+    BOOTSTRAP_ADMIN_TOKEN = _env("BOOTSTRAP_ADMIN_TOKEN") or None
 
     # DATABASE CONFIGURATION
     DB_CONFIG = {
@@ -99,6 +113,27 @@ class Config:
                 "SECRET_KEY masih nilai contoh atau terlalu pendek "
                 "(minimal %d karakter)" % _MIN_SECRET_LENGTH
             )
+
+        # Validasi token bootstrap administrator (hanya jika diisi).
+        # Nilai token TIDAK PERNAH dimasukkan ke pesan error.
+        bootstrap_token = _env("BOOTSTRAP_ADMIN_TOKEN")
+
+        if bootstrap_token:
+
+            if (
+                bootstrap_token in _PLACEHOLDER_BOOTSTRAP_TOKENS
+                or len(bootstrap_token) < _MIN_BOOTSTRAP_TOKEN_LENGTH
+            ):
+                problems.append(
+                    "BOOTSTRAP_ADMIN_TOKEN masih nilai contoh atau terlalu "
+                    "pendek (minimal %d karakter; kosongkan untuk "
+                    "menonaktifkan fitur)" % _MIN_BOOTSTRAP_TOKEN_LENGTH
+                )
+
+            elif bootstrap_token == secret:
+                problems.append(
+                    "BOOTSTRAP_ADMIN_TOKEN tidak boleh sama dengan SECRET_KEY"
+                )
 
         # Validasi database
         for name in ("DB_HOST", "DB_USER", "DB_NAME"):

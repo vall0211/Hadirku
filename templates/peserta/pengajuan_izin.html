@@ -1,41 +1,90 @@
 {% extends "peserta/base_peserta.html" %}
 
-{% block title %}Pengajuan Izin & Sakit{% endblock %}
+{% block title %}Pengajuan Izin &amp; Sakit{% endblock %}
 
 {% block content %}
+  {% set label = {'pending': 'Menunggu', 'approved': 'Disetujui', 'rejected': 'Ditolak'} %}
+
   {# ===== A. Header ===== #}
   <header class="page-head">
     <h1 class="page-title">Pengajuan Izin &amp; Sakit</h1>
     <p class="page-subtitle">Ajukan izin atau sakit dan pantau status pengajuan Anda.</p>
+    {# Ringkasan aturan; penegakan tetap di backend. `today` = tanggal Jakarta dari context processor. #}
+    <p class="page-subtitle">Maksimal satu pengajuan (Izin atau Sakit) per hari, apa pun jenis dan statusnya. Tanggal tidak boleh sebelum hari ini.</p>
   </header>
 
-  {# ===== B. Formulir pengajuan ===== #}
-  <form class="panel leave-form" method="POST" action="{{ url_for('participant_leave_request') }}">
-    <div class="leave-form__row">
-      <div class="field">
-        <label class="field__label" for="leave_date">Tanggal Izin <span class="field__required" aria-hidden="true">*</span></label>
-        <input class="field__control" type="date" id="leave_date" name="leave_date"
-               value="{{ request.form.get('leave_date', '') }}" required>
-      </div>
-      <div class="field">
-        <label class="field__label" for="type">Jenis Pengajuan <span class="field__required" aria-hidden="true">*</span></label>
-        {% set chosen = request.form.get('type', '') %}
-        <select class="field__control" id="type" name="type" required>
-          <option value="" disabled{{ ' selected' if chosen not in ('izin', 'sakit') }}>Pilih jenis pengajuan</option>
-          <option value="izin"{{ ' selected' if chosen == 'izin' }}>Izin</option>
-          <option value="sakit"{{ ' selected' if chosen == 'sakit' }}>Sakit</option>
-        </select>
+  {# Pengajuan yang dibuat HARI INI (request_date = hari kirim, Jakarta). Hanya untuk informasi tampilan;
+     keputusan menerima/menolak tetap di backend. requests_data sudah urut terbaru lebih dulu. #}
+  {% set submitted_today = requests_data | selectattr('request_date', 'equalto', today) | list %}
+
+  {% if restriction %}
+    {# ===== B1. Pembatasan aktif (data dari backend; backend tetap menolak POST langsung) ===== #}
+    {% set total_jam = ((restriction.restriction_end - restriction.restriction_start).total_seconds() // 3600) | int %}
+    <div class="flash-stack" role="status" aria-live="polite">
+      <div class="flash flash--warning">
+        <svg class="flash__icon" aria-hidden="true"><use href="#i-warn-circle"/></svg>
+        <div class="flash__body">
+          <p class="flash__title">Pengajuan izin dan sakit sedang dibatasi</p>
+          <p class="flash__detail">Penyebab: absensi pulang pada tanggal {{ tgl(restriction.attendance_date) }} tidak tercatat.</p>
+          <p class="flash__detail">
+            Durasi pembatasan:
+            {% if total_jam % 24 == 0 %}{{ total_jam // 24 }} hari ({{ total_jam }} jam){% else %}{{ total_jam }} jam{% endif %}.
+          </p>
+          <p class="flash__detail">
+            Berlaku: {{ tgl(restriction.restriction_start) }} pukul {{ restriction.restriction_start.strftime('%H.%M') }}
+            sampai {{ tgl(restriction.restriction_end) }} pukul {{ restriction.restriction_end.strftime('%H.%M') }} WIB.
+          </p>
+          <p class="flash__detail">Setelah waktu tersebut berakhir, Anda dapat mengajukan izin atau sakit kembali seperti biasa.</p>
+          <p class="flash__detail">Jika Anda mengalami kondisi kesehatan yang mendesak, segera hubungi admin atau penanggung jawab secara langsung. Pembatasan ini hanya berlaku untuk pengajuan melalui halaman ini.</p>
+        </div>
       </div>
     </div>
-
-    <div class="field">
-      <label class="field__label" for="reason">Alasan <span class="field__required" aria-hidden="true">*</span></label>
-      <textarea class="field__control" id="reason" name="reason" rows="4" maxlength="2000"
-                placeholder="Tuliskan alasan pengajuan Anda" required>{{ request.form.get('reason', '') }}</textarea>
+  {% elif submitted_today %}
+    {# ===== B1b. Batas harian tercapai (selaras dengan backend: semua jenis dan semua status dihitung) ===== #}
+    {% set last = submitted_today[0] %}
+    {% set st_last = last.status if last.status in label else 'pending' %}
+    <div class="flash-stack" role="status" aria-live="polite">
+      <div class="flash flash--warning">
+        <svg class="flash__icon" aria-hidden="true"><use href="#i-warn-circle"/></svg>
+        <div class="flash__body">
+          <p class="flash__title">Batas pengajuan hari ini sudah tercapai</p>
+          <p class="flash__detail">
+            Anda sudah mengirim pengajuan {{ 'Sakit' if last.type == 'sakit' else 'Izin' }}
+            untuk tanggal {{ tgl(last.leave_date) }} (status: {{ label[st_last] }}).
+          </p>
+          <p class="flash__detail">Pengajuan yang ditolak pun tetap dihitung. Anda dapat mengajukan kembali besok.</p>
+        </div>
+      </div>
     </div>
+  {% else %}
+    {# ===== B2. Formulir pengajuan ===== #}
+    <form class="panel leave-form" method="POST" action="{{ url_for('participant_leave_request') }}" data-once>
+      <div class="leave-form__row">
+        <div class="field">
+          <label class="field__label" for="leave_date">Tanggal Izin <span class="field__required" aria-hidden="true">*</span></label>
+          <input class="field__control" type="date" id="leave_date" name="leave_date"
+                 value="{{ request.form.get('leave_date', '') }}" min="{{ today.isoformat() }}" required>
+        </div>
+        <div class="field">
+          <label class="field__label" for="type">Jenis Pengajuan <span class="field__required" aria-hidden="true">*</span></label>
+          {% set chosen = request.form.get('type', '') %}
+          <select class="field__control" id="type" name="type" required>
+            <option value="" disabled{{ ' selected' if chosen not in ('izin', 'sakit') }}>Pilih jenis pengajuan</option>
+            <option value="izin"{{ ' selected' if chosen == 'izin' }}>Izin</option>
+            <option value="sakit"{{ ' selected' if chosen == 'sakit' }}>Sakit</option>
+          </select>
+        </div>
+      </div>
 
-    <button class="btn-submit" type="submit">Kirim Pengajuan</button>
-  </form>
+      <div class="field">
+        <label class="field__label" for="reason">Alasan <span class="field__required" aria-hidden="true">*</span></label>
+        <textarea class="field__control" id="reason" name="reason" rows="4" maxlength="2000"
+                  placeholder="Tuliskan alasan pengajuan Anda" required>{{ request.form.get('reason', '') }}</textarea>
+      </div>
+
+      <button class="btn-submit" type="submit">Kirim Pengajuan</button>
+    </form>
+  {% endif %}
 
   {# ===== C. Riwayat pengajuan / D. Empty state ===== #}
   <h2 class="section-title">Riwayat Pengajuan</h2>
@@ -55,7 +104,6 @@
           </thead>
           <tbody>
             {% for r in requests_data %}
-              {% set label = {'pending': 'Menunggu', 'approved': 'Disetujui', 'rejected': 'Ditolak'} %}
               <tr>
                 <td>{{ tgl(r.request_date) }}</td>
                 <td>{{ tgl(r.leave_date) }}</td>

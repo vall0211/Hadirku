@@ -9,7 +9,9 @@
     <p class="page-subtitle">Lihat catatan kehadiran Anda.</p>
   </header>
 
-  {# ===== B. Filter bulan (GET ?month=YYYY-MM) ===== #}
+  {# ===== B. Filter bulan (GET ?month=YYYY-MM) =====
+       `month` selalu dari backend (sudah dinormalisasi; kosong/tidak valid -> bulan berjalan Jakarta),
+       jadi template tidak menentukan bulan default sendiri. ===== #}
   <form class="month-filter" method="GET" action="{{ url_for('participant_history') }}">
     <label class="month-filter__label" for="month">Pilih Bulan</label>
     <div class="month-filter__row">
@@ -24,6 +26,8 @@
 
   {# ===== C. Tabel riwayat / D. Empty state ===== #}
   {% if records %}
+    {# Hanya label tampilan untuk status yang dikenal backend; bukan logika status. #}
+    {% set status_label = {'hadir': 'Hadir', 'izin': 'Izin', 'sakit': 'Sakit', 'alpha': 'Alpha'} %}
     <section class="table-card" aria-label="Riwayat absensi {{ bulan_label(month) }}">
       <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel riwayat absensi, dapat digulir">
         <table class="data-table data-table--history">
@@ -44,8 +48,12 @@
                 <td>{{ jam(r.check_in) }}</td>
                 <td>{{ jam(r.check_out) }}</td>
                 <td>
-                  {% set st = r.status if r.status in ('hadir', 'izin', 'sakit', 'alpha') else 'alpha' %}
-                  <span class="badge badge--{{ st }}">{{ st }}</span>
+                  {% if r.status in status_label %}
+                    <span class="badge badge--{{ r.status }}">{{ status_label[r.status] }}</span>
+                  {% else %}
+                    {# Status di luar hadir/izin/sakit/alpha: tampilkan apa adanya, jangan dianggap Alpha. #}
+                    <span class="badge badge--unknown" title="Status tidak dikenali">{{ r.status or 'Tidak diketahui' }}</span>
+                  {% endif %}
                 </td>
               </tr>
             {% endfor %}
@@ -58,7 +66,7 @@
     <section class="table-card">
       <div class="empty-state">
         <svg class="empty-state__icon" aria-hidden="true"><use href="#i-clock"/></svg>
-        <p class="empty-state__title">Belum ada catatan kehadiran</p>
+        <p class="empty-state__title">Belum ada catatan absensi</p>
         <p class="empty-state__text">Tidak ada data absensi pada {{ bulan_label(month) }}. Pilih bulan lain lalu tekan Cari.</p>
       </div>
     </section>
